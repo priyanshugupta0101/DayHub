@@ -93,7 +93,7 @@ export function saveSettings(settings: AppSettings): void {
 export function exportBackupJson(tasks: TasksByDate, settings: AppSettings): string {
   return JSON.stringify(
     {
-      app: 'DayHub',
+      app: 'DayMit',
       version: 1,
       exportedAt: new Date().toISOString(),
       themeId: settings.themeId,

@@ -297,7 +297,7 @@ export default function App() {
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement('a');
     anchor.href = url;
-    anchor.download = `dayhub-backup-${settings.selectedYear}.json`;
+    anchor.download = `daymit-backup-${settings.selectedYear}.json`;
     document.body.appendChild(anchor);
     anchor.click();
     document.body.removeChild(anchor);
@@ -390,7 +390,7 @@ export default function App() {
         <div className="mx-auto flex max-w-[1120px] flex-col items-start justify-between gap-4 px-5 text-xs text-[#64736a] sm:flex-row sm:items-center sm:px-8 dark:text-[#8fa096]">
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-display font-semibold text-[#17201b] dark:text-[#eef2ef]">
-              DayHub
+              DayMit
             </span>
             <span aria-hidden="true">·</span>
             <span>Daily tasks stay saved privately on this device.</span>

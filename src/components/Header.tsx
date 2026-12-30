@@ -74,7 +74,7 @@ export const Header: React.FC<HeaderProps> = ({
             <rect x="13" y="13" width="9" height="9" rx="3" fill={tokens.levels[4]} />
           </svg>
           <span className="font-display text-[18px] font-bold tracking-tight text-[#17201b] dark:text-[#eef2ef]">
-            DayHub
+            DayMit
           </span>
         </a>
 
