@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Menu, Sun, Moon, Check, Palette } from 'lucide-react';
+import { Menu, Sun, Moon, Check, Palette, ChevronDown } from 'lucide-react';
 import { ThemeId } from '../types';
-import { THEME_LIST, getThemeTokens } from '../themes';
+import { THEME_LIST, THEMES, getThemeTokens } from '../themes';
 
 interface HeaderProps {
   themeId: ThemeId;
@@ -21,11 +21,16 @@ export const Header: React.FC<HeaderProps> = ({
   onPrimaryAction,
 }) => {
   const tokens = getThemeTokens(themeId, darkMode);
+  const currentTheme = THEMES[themeId] ?? THEMES.meadow;
   const [menuOpen, setMenuOpen] = useState(false);
+  const [colorDropdownOpen, setColorDropdownOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!menuOpen) return;
+    if (!menuOpen) {
+      setColorDropdownOpen(false);
+      return;
+    }
     const handleOutside = (event: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
         setMenuOpen(false);
@@ -134,67 +139,98 @@ export const Header: React.FC<HeaderProps> = ({
               <div
                 role="menu"
                 aria-label="Appearance menu"
-                className="animate-subtle-rise absolute right-0 top-[calc(100%+10px)] z-40 w-[256px] rounded-[20px] border border-black/[0.08] bg-white p-3.5 shadow-[0_14px_34px_rgba(15,23,42,0.12)] dark:border-white/[0.1] dark:bg-[#171e1a] dark:shadow-[0_18px_42px_rgba(0,0,0,0.55)]"
+                className="animate-subtle-rise absolute right-0 top-[calc(100%+10px)] z-40 w-[256px] rounded-[20px] border border-black/[0.08] bg-white p-2.5 shadow-[0_14px_34px_rgba(15,23,42,0.12)] dark:border-white/[0.1] dark:bg-[#171e1a] dark:shadow-[0_18px_42px_rgba(0,0,0,0.55)]"
               >
-                {/* Option 1: Box color theme */}
-                <div className="mb-2 flex items-center gap-2 px-1.5 text-xs font-semibold text-[#526058] dark:text-[#a8b8ae]">
-                  <Palette size={13} />
-                  <span>Color theme</span>
-                </div>
+                {/* Option 1: Color theme dropdown toggle */}
+                <div>
+                  <button
+                    type="button"
+                    aria-expanded={colorDropdownOpen}
+                    onClick={() => setColorDropdownOpen((prev) => !prev)}
+                    className="flex w-full cursor-pointer items-center justify-between rounded-xl px-2.5 py-2.5 transition-colors hover:bg-[#f6f7f6] focus-visible:outline-none focus-visible:ring-2 dark:hover:bg-[#1e2722]"
+                  >
+                    <span className="flex items-center gap-2.5 text-[13px] font-semibold text-[#17201b] dark:text-[#eef2ef]">
+                      <Palette size={15} />
+                      <span>Color theme</span>
+                    </span>
 
-                <div className="flex flex-col gap-1">
-                  {THEME_LIST.map((palette) => {
-                    const preview = darkMode ? palette.dark : palette.light;
-                    const isActive = palette.id === themeId;
-                    return (
-                      <button
-                        key={palette.id}
-                        type="button"
-                        role="menuitemradio"
-                        aria-checked={isActive}
-                        onClick={() => onChangeTheme(palette.id)}
-                        className={`flex w-full cursor-pointer items-center justify-between rounded-xl px-2.5 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 ${
-                          isActive
-                            ? 'bg-[#eff2ef] dark:bg-[#232e28]'
-                            : 'hover:bg-[#f6f7f6] dark:hover:bg-[#1e2722]'
+                    <span className="flex items-center gap-2">
+                      <span className="flex items-center gap-1.5 text-xs text-[#64736a] dark:text-[#93a49a]">
+                        <span
+                          className="h-2.5 w-2.5 rounded-[3.5px]"
+                          style={{ backgroundColor: tokens.levels[3] }}
+                          aria-hidden="true"
+                        />
+                        <span>{currentTheme.name}</span>
+                      </span>
+                      <ChevronDown
+                        size={14}
+                        className={`text-[#64736a] transition-transform duration-150 dark:text-[#93a49a] ${
+                          colorDropdownOpen ? 'rotate-180' : ''
                         }`}
-                      >
-                        <div className="flex flex-col">
-                          <span className="text-[13px] font-semibold text-[#17201b] dark:text-[#eef2ef]">
-                            {palette.name}
-                          </span>
-                          <span className="text-[11px] text-[#64736a] dark:text-[#8fa096]">
-                            {palette.description}
-                          </span>
-                        </div>
+                      />
+                    </span>
+                  </button>
 
-                        <div className="flex items-center gap-2">
-                          <span className="flex items-center gap-0.5" aria-hidden="true">
-                            {preview.levels.slice(1).map((hex, idx) => (
-                              <span
-                                key={idx}
-                                className="h-3 w-3 rounded-[3.5px]"
-                                style={{ backgroundColor: hex }}
-                              />
-                            ))}
-                          </span>
-                          <span className="flex h-4 w-4 items-center justify-center">
-                            {isActive && (
-                              <Check
-                                size={14}
-                                strokeWidth={2.5}
-                                style={{ color: preview.accent }}
-                              />
-                            )}
-                          </span>
-                        </div>
-                      </button>
-                    );
-                  })}
+                  {colorDropdownOpen && (
+                    <div className="animate-subtle-rise mt-1 flex flex-col gap-0.5 rounded-xl bg-[#f6f7f6] p-1.5 dark:bg-[#121815]">
+                      {THEME_LIST.map((palette) => {
+                        const preview = darkMode ? palette.dark : palette.light;
+                        const isActive = palette.id === themeId;
+                        return (
+                          <button
+                            key={palette.id}
+                            type="button"
+                            role="menuitemradio"
+                            aria-checked={isActive}
+                            onClick={() => {
+                              onChangeTheme(palette.id);
+                              setColorDropdownOpen(false);
+                            }}
+                            className={`flex w-full cursor-pointer items-center justify-between rounded-lg px-2.5 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 ${
+                              isActive
+                                ? 'bg-white dark:bg-[#232e28]'
+                                : 'hover:bg-white/70 dark:hover:bg-[#1c2520]'
+                            }`}
+                          >
+                            <div className="flex flex-col">
+                              <span className="text-[13px] font-semibold text-[#17201b] dark:text-[#eef2ef]">
+                                {palette.name}
+                              </span>
+                              <span className="text-[11px] text-[#64736a] dark:text-[#8fa096]">
+                                {palette.description}
+                              </span>
+                            </div>
+
+                            <div className="flex items-center gap-2">
+                              <span className="flex items-center gap-0.5" aria-hidden="true">
+                                {preview.levels.slice(1).map((hex, idx) => (
+                                  <span
+                                    key={idx}
+                                    className="h-3 w-3 rounded-[3.5px]"
+                                    style={{ backgroundColor: hex }}
+                                  />
+                                ))}
+                              </span>
+                              <span className="flex h-4 w-4 items-center justify-center">
+                                {isActive && (
+                                  <Check
+                                    size={14}
+                                    strokeWidth={2.5}
+                                    style={{ color: preview.accent }}
+                                  />
+                                )}
+                              </span>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
 
                 {/* Divider */}
-                <div className="my-3 border-t border-black/[0.06] dark:border-white/[0.08]" />
+                <div className="my-1.5 border-t border-black/[0.06] dark:border-white/[0.08]" />
 
                 {/* Option 2: Dark / Light mode toggle */}
                 <button
@@ -202,7 +238,7 @@ export const Header: React.FC<HeaderProps> = ({
                   role="menuitemcheckbox"
                   aria-checked={darkMode}
                   onClick={onToggleDarkMode}
-                  className="flex w-full cursor-pointer items-center justify-between rounded-xl px-2.5 py-2 transition-colors hover:bg-[#f6f7f6] focus-visible:outline-none focus-visible:ring-2 dark:hover:bg-[#1e2722]"
+                  className="flex w-full cursor-pointer items-center justify-between rounded-xl px-2.5 py-2.5 transition-colors hover:bg-[#f6f7f6] focus-visible:outline-none focus-visible:ring-2 dark:hover:bg-[#1e2722]"
                 >
                   <span className="flex items-center gap-2.5 text-[13px] font-semibold text-[#17201b] dark:text-[#eef2ef]">
                     {darkMode ? <Moon size={15} /> : <Sun size={15} />}
