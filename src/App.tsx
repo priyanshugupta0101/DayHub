@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState, useCallback } from 'react';
-import { Download, Upload, RotateCcw } from 'lucide-react';
 import { AppSettings, TaskItem, TasksByDate, ThemeId } from './types';
-import { THEMES } from './config/themes';
+import { THEMES, getThemeTokens } from './config/themes';
 import {
   addDays,
   computeDayStats,
@@ -9,10 +8,8 @@ import {
   formatCompactDate,
 } from './utils/date';
 import {
-  exportBackupJson,
   loadSettings,
   loadTasks,
-  parseBackupJson,
   saveSettings,
   saveTasks,
 } from './utils/storage';
@@ -23,7 +20,7 @@ import { MonthlyOverview } from './components/grid/MonthlyOverview';
 import { ConfirmModal } from './components/ui/ConfirmModal';
 import { Toast } from './components/ui/Toast';
 
-type ModalState = null | 'clear-day' | 'reset-all';
+type ModalState = null | 'clear-day';
 
 function generateTaskId(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -41,7 +38,6 @@ export default function App() {
   const [toast, setToast] = useState<string | null>(null);
 
   const taskInputRef = useRef<HTMLInputElement>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const toastTimerRef = useRef<number | null>(null);
 
   const showToast = useCallback((message: string) => {
@@ -254,12 +250,6 @@ export default function App() {
     showToast(`Cleared tasks for ${formatCompactDate(dateKey)}`);
   }, [settings.selectedDate, pulseDateCell, showToast]);
 
-  const handleConfirmResetAll = useCallback(() => {
-    setTasksByDate({});
-    setModal(null);
-    showToast('All squares reset to blank');
-  }, [showToast]);
-
   const handleJumpToSection = useCallback((sectionId: string) => {
     if (sectionId === 'monthly-overview') {
       setMonthlyOpen(true);
@@ -291,45 +281,10 @@ export default function App() {
     }
   }, [handleSelectDate]);
 
-  const handleExport = useCallback(() => {
-    const json = exportBackupJson(tasksByDate, settings);
-    const blob = new Blob([json], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = `daymit-backup-${settings.selectedYear}.json`;
-    document.body.appendChild(anchor);
-    anchor.click();
-    document.body.removeChild(anchor);
-    URL.revokeObjectURL(url);
-    showToast('Backup downloaded');
-  }, [tasksByDate, settings, showToast]);
-
-  const handleImportFile = useCallback(
-    (event: React.ChangeEvent<HTMLInputElement>) => {
-      const file = event.target.files?.[0];
-      event.target.value = '';
-      if (!file) return;
-
-      const reader = new FileReader();
-      reader.onload = () => {
-        const result = parseBackupJson(String(reader.result ?? ''));
-        if (!result) {
-          showToast('Could not read that backup file');
-          return;
-        }
-        setTasksByDate(result.tasksByDate);
-        if (result.themeId) {
-          setSettings((prev) => ({ ...prev, themeId: result.themeId! }));
-        }
-        showToast('Backup restored');
-      };
-      reader.readAsText(file);
-    },
-    [showToast]
+  const tokens = useMemo(
+    () => getThemeTokens(settings.themeId, settings.darkMode),
+    [settings.themeId, settings.darkMode]
   );
-
-  const hasAnyData = Object.keys(tasksByDate).length > 0;
 
   return (
     <div id="top" className="min-h-screen flex flex-col">
@@ -385,56 +340,30 @@ export default function App() {
         />
       </main>
 
-      {/* Quiet, functional footer with local data controls */}
+      {/* Minimal copyright & creator footer */}
       <footer className="border-t border-black/[0.06] py-7 dark:border-white/[0.07]">
-        <div className="mx-auto flex max-w-[1120px] flex-col items-start justify-between gap-4 px-5 text-xs text-[#64736a] sm:flex-row sm:items-center sm:px-8 dark:text-[#8fa096]">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="font-display font-semibold text-[#17201b] dark:text-[#eef2ef]">
-              DayMit
+        <div className="mx-auto flex max-w-[1120px] flex-col items-center justify-between gap-3 px-5 text-center sm:flex-row sm:px-8 sm:text-left">
+          <p className="text-xs font-medium text-[#64736a] dark:text-[#8fa096]">
+            © 2026–2027 DayMit. All Rights Reserved.
+          </p>
+
+          <p className="flex flex-wrap items-center justify-center gap-1.5 text-[13px] font-bold text-[#17201b] dark:text-[#eef2ef]">
+            <span>Made with</span>
+            <span aria-label="love" role="img" className="text-[14px] leading-none">
+              ❤️
             </span>
-            <span aria-hidden="true">·</span>
-            <span>Daily tasks stay saved privately on this device.</span>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-5">
-            <button
-              type="button"
-              onClick={handleExport}
-              className="flex cursor-pointer items-center gap-1.5 whitespace-nowrap font-medium transition-colors hover:text-[#17201b] focus-visible:outline-none focus-visible:ring-2 rounded-sm dark:hover:text-[#eef2ef]"
+            <span>by</span>
+            <span
+              className="inline-flex items-center rounded-lg border px-2.5 py-0.5 font-mono text-[12px] font-bold tracking-tight transition-colors"
+              style={{
+                backgroundColor: tokens.accentSoft,
+                color: tokens.accentText,
+                borderColor: tokens.levelBorders[2],
+              }}
             >
-              <Download size={13} />
-              <span>Export backup</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="flex cursor-pointer items-center gap-1.5 whitespace-nowrap font-medium transition-colors hover:text-[#17201b] focus-visible:outline-none focus-visible:ring-2 rounded-sm dark:hover:text-[#eef2ef]"
-            >
-              <Upload size={13} />
-              <span>Import backup</span>
-            </button>
-
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="application/json,.json"
-              onChange={handleImportFile}
-              className="hidden"
-              aria-hidden="true"
-            />
-
-            {hasAnyData && (
-              <button
-                type="button"
-                onClick={() => setModal('reset-all')}
-                className="flex cursor-pointer items-center gap-1.5 whitespace-nowrap font-medium transition-colors hover:text-[#b42318] focus-visible:outline-none focus-visible:ring-2 rounded-sm dark:hover:text-[#f87171]"
-              >
-                <RotateCcw size={13} />
-                <span>Reset grid</span>
-              </button>
-            )}
-          </div>
+              Priyanshu Gupta
+            </span>
+          </p>
         </div>
       </footer>
 
@@ -444,15 +373,6 @@ export default function App() {
         description="This removes every task from the selected day and returns its grid square back to blank."
         confirmLabel="Clear day"
         onConfirm={handleConfirmClearDay}
-        onCancel={() => setModal(null)}
-      />
-
-      <ConfirmModal
-        open={modal === 'reset-all'}
-        title="Reset the entire grid?"
-        description="This clears all saved tasks across every day on this device and makes every square blank again. Consider exporting a backup first."
-        confirmLabel="Reset everything"
-        onConfirm={handleConfirmResetAll}
         onCancel={() => setModal(null)}
       />
 
