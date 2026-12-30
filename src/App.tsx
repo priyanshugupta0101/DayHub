@@ -588,16 +588,20 @@ export default function App() {
               ❤️
             </span>
             <span>by</span>
-            <span
-              className="inline-flex items-center rounded-lg border px-2.5 py-0.5 font-mono text-[12px] font-bold tracking-tight transition-colors"
+            <a
+              href="https://github.com/priyanshugupta0101"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center rounded-lg border px-2.5 py-0.5 font-mono text-[12px] font-bold tracking-tight transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2"
               style={{
                 backgroundColor: tokens.accentSoft,
                 color: tokens.accentText,
                 borderColor: tokens.levelBorders[2],
+                ['--tw-ring-color' as string]: tokens.ring,
               }}
             >
               Priyanshu Gupta
-            </span>
+            </a>
           </p>
         </div>
       </footer>
