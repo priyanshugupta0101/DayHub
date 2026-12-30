@@ -1,0 +1,6 @@
+{
+  "name": "DayHub",
+  "description": "A clean, curved daily to-do tracker with a GitHub-style yearly consistency grid, custom color themes, and instant local saving.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,235 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { Menu, Sun, Moon, Check, Palette } from 'lucide-react';
+import { ThemeId } from '../types';
+import { THEME_LIST, getThemeTokens } from '../themes';
+
+interface HeaderProps {
+  themeId: ThemeId;
+  darkMode: boolean;
+  onChangeTheme: (themeId: ThemeId) => void;
+  onToggleDarkMode: () => void;
+  onJumpToSection: (sectionId: string) => void;
+  onPrimaryAction: () => void;
+}
+
+export const Header: React.FC<HeaderProps> = ({
+  themeId,
+  darkMode,
+  onChangeTheme,
+  onToggleDarkMode,
+  onJumpToSection,
+  onPrimaryAction,
+}) => {
+  const tokens = getThemeTokens(themeId, darkMode);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const handleOutside = (event: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    const handleEsc = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenuOpen(false);
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleEsc);
+    };
+  }, [menuOpen]);
+
+  return (
+    <header className="sticky top-0 z-30 border-b border-black/[0.06] bg-[#f6f7f6]/90 backdrop-blur-md transition-colors dark:border-white/[0.07] dark:bg-[#0e1210]/90">
+      <div className="mx-auto flex h-16 max-w-[1120px] items-center justify-between gap-4 px-5 sm:gap-8 sm:px-8">
+        {/* Zone 1: Single-line brand mark & wordmark */}
+        <a
+          href="#top"
+          onClick={(e) => {
+            e.preventDefault();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+          className="flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+          style={{ ['--tw-ring-color' as string]: tokens.ring }}
+        >
+          <svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            aria-hidden="true"
+            className="shrink-0"
+          >
+            <rect x="2" y="2" width="9" height="9" rx="3" fill={tokens.levels[1]} />
+            <rect x="13" y="2" width="9" height="9" rx="3" fill={tokens.levels[2]} />
+            <rect x="2" y="13" width="9" height="9" rx="3" fill={tokens.levels[3]} />
+            <rect x="13" y="13" width="9" height="9" rx="3" fill={tokens.levels[4]} />
+          </svg>
+          <span className="font-display text-[18px] font-bold tracking-tight text-[#17201b] dark:text-[#eef2ef]">
+            DayHub
+          </span>
+        </a>
+
+        {/* Zone 2: Clean single-line navigation links */}
+        <nav
+          aria-label="Primary"
+          className="hidden items-center gap-7 text-sm font-medium text-[#526058] md:flex dark:text-[#a1b0a7]"
+        >
+          <button
+            type="button"
+            onClick={() => onJumpToSection('year-grid')}
+            className="shrink-0 cursor-pointer whitespace-nowrap rounded-sm border-b border-transparent py-1 transition-colors hover:border-current hover:text-[#17201b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 dark:hover:text-[#eef2ef]"
+          >
+            Year Grid
+          </button>
+          <button
+            type="button"
+            onClick={() => onJumpToSection('daily-tasks')}
+            className="shrink-0 cursor-pointer whitespace-nowrap rounded-sm border-b border-transparent py-1 transition-colors hover:border-current hover:text-[#17201b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 dark:hover:text-[#eef2ef]"
+          >
+            Daily Tasks
+          </button>
+          <button
+            type="button"
+            onClick={() => onJumpToSection('monthly-overview')}
+            className="shrink-0 cursor-pointer whitespace-nowrap rounded-sm border-b border-transparent py-1 transition-colors hover:border-current hover:text-[#17201b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 dark:hover:text-[#eef2ef]"
+          >
+            Monthly
+          </button>
+        </nav>
+
+        {/* Zone 3: Add Task first, Menu button to the right */}
+        <div className="flex shrink-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={onPrimaryAction}
+            className="shrink-0 cursor-pointer whitespace-nowrap rounded-xl px-4 py-2 text-xs font-semibold transition-all duration-150 hover:opacity-92 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+            style={{
+              backgroundColor: tokens.accent,
+              color: tokens.onAccent,
+              ['--tw-ring-color' as string]: tokens.ring,
+            }}
+          >
+            Add Task
+          </button>
+
+          <div ref={menuRef} className="relative">
+            <button
+              type="button"
+              onClick={() => setMenuOpen((prev) => !prev)}
+              aria-expanded={menuOpen}
+              aria-haspopup="menu"
+              aria-label="Open menu"
+              title="Menu"
+              className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-black/[0.08] bg-white text-[#526058] transition-colors hover:bg-[#eff2ef] hover:text-[#17201b] focus-visible:outline-none focus-visible:ring-2 dark:border-white/[0.1] dark:bg-[#19201c] dark:text-[#b2c1b8] dark:hover:bg-[#232d27] dark:hover:text-[#eef2ef]"
+              style={{ ['--tw-ring-color' as string]: tokens.ring }}
+            >
+              <Menu size={17} />
+            </button>
+
+            {menuOpen && (
+              <div
+                role="menu"
+                aria-label="Appearance menu"
+                className="animate-subtle-rise absolute right-0 top-[calc(100%+10px)] z-40 w-[256px] rounded-[20px] border border-black/[0.08] bg-white p-3.5 shadow-[0_14px_34px_rgba(15,23,42,0.12)] dark:border-white/[0.1] dark:bg-[#171e1a] dark:shadow-[0_18px_42px_rgba(0,0,0,0.55)]"
+              >
+                {/* Option 1: Box color theme */}
+                <div className="mb-2 flex items-center gap-2 px-1.5 text-xs font-semibold text-[#526058] dark:text-[#a8b8ae]">
+                  <Palette size={13} />
+                  <span>Color theme</span>
+                </div>
+
+                <div className="flex flex-col gap-1">
+                  {THEME_LIST.map((palette) => {
+                    const preview = darkMode ? palette.dark : palette.light;
+                    const isActive = palette.id === themeId;
+                    return (
+                      <button
+                        key={palette.id}
+                        type="button"
+                        role="menuitemradio"
+                        aria-checked={isActive}
+                        onClick={() => onChangeTheme(palette.id)}
+                        className={`flex w-full cursor-pointer items-center justify-between rounded-xl px-2.5 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 ${
+                          isActive
+                            ? 'bg-[#eff2ef] dark:bg-[#232e28]'
+                            : 'hover:bg-[#f6f7f6] dark:hover:bg-[#1e2722]'
+                        }`}
+                      >
+                        <div className="flex flex-col">
+                          <span className="text-[13px] font-semibold text-[#17201b] dark:text-[#eef2ef]">
+                            {palette.name}
+                          </span>
+                          <span className="text-[11px] text-[#64736a] dark:text-[#8fa096]">
+                            {palette.description}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <span className="flex items-center gap-0.5" aria-hidden="true">
+                            {preview.levels.slice(1).map((hex, idx) => (
+                              <span
+                                key={idx}
+                                className="h-3 w-3 rounded-[3.5px]"
+                                style={{ backgroundColor: hex }}
+                              />
+                            ))}
+                          </span>
+                          <span className="flex h-4 w-4 items-center justify-center">
+                            {isActive && (
+                              <Check
+                                size={14}
+                                strokeWidth={2.5}
+                                style={{ color: preview.accent }}
+                              />
+                            )}
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Divider */}
+                <div className="my-3 border-t border-black/[0.06] dark:border-white/[0.08]" />
+
+                {/* Option 2: Dark / Light mode toggle */}
+                <button
+                  type="button"
+                  role="menuitemcheckbox"
+                  aria-checked={darkMode}
+                  onClick={onToggleDarkMode}
+                  className="flex w-full cursor-pointer items-center justify-between rounded-xl px-2.5 py-2 transition-colors hover:bg-[#f6f7f6] focus-visible:outline-none focus-visible:ring-2 dark:hover:bg-[#1e2722]"
+                >
+                  <span className="flex items-center gap-2.5 text-[13px] font-semibold text-[#17201b] dark:text-[#eef2ef]">
+                    {darkMode ? <Moon size={15} /> : <Sun size={15} />}
+                    <span>Dark mode</span>
+                  </span>
+
+                  <span
+                    aria-hidden="true"
+                    className="relative flex h-6 w-10 items-center rounded-full p-0.5 transition-colors duration-150"
+                    style={{
+                      backgroundColor: darkMode
+                        ? tokens.accent
+                        : 'rgba(23, 32, 27, 0.16)',
+                    }}
+                  >
+                    <span
+                      className={`h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-150 ${
+                        darkMode ? 'translate-x-4' : 'translate-x-0'
+                      }`}
+                    />
+                  </span>
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </header>
+  );
+};
