@@ -3,7 +3,6 @@ import { Analytics } from '@vercel/analytics/react';
 import {
   createUserWithEmailAndPassword,
   onAuthStateChanged,
-  sendEmailVerification,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signOut,
@@ -79,6 +78,7 @@ export default function App() {
   const toastTimerRef = useRef<number | null>(null);
   const lastSyncedStatsRef = useRef<string>('');
   const initialCloudLoadRef = useRef<boolean>(false);
+  const signingUpRef = useRef<boolean>(false);
 
   const isAdmin = Boolean(
     authUser &&
@@ -110,6 +110,12 @@ export default function App() {
         return;
       }
 
+      // Skip premature profile lookup while handleEmailSignUp is committing the new account batch
+      if (signingUpRef.current) {
+        setAuthReady(true);
+        return;
+      }
+
       try {
         const existingProfile = await fetchRegisteredAccount(user.uid);
         setProfile(existingProfile);
@@ -120,7 +126,7 @@ export default function App() {
             darkMode: existingProfile.darkMode,
           }));
         } else {
-          // Signed in via Google for the first time — prompt to finish name/college setup
+          // Signed in without a completed profile doc yet — prompt to finish name/college setup
           setAccountModalOpen(true);
         }
       } catch (err) {
@@ -392,21 +398,29 @@ export default function App() {
 
   const handleEmailSignUp = useCallback(
     async (emailAddr: string, pwd: string, values: AccountFormValues) => {
-      const cred = await createUserWithEmailAndPassword(auth, emailAddr, pwd);
-      await updateProfile(cred.user, { displayName: values.fullName });
-      await createRegisteredAccount({
-        uid: cred.user.uid,
-        email: cred.user.email || emailAddr,
-        values,
-        themeId: settings.themeId,
-        darkMode: settings.darkMode,
-        initialStats: yearStats,
-      });
-      await uploadLocalTasksBatch(cred.user.uid, tasksByDate);
-      const created = await fetchRegisteredAccount(cred.user.uid);
-      setProfile(created);
-      void sendEmailVerification(cred.user).catch(() => {});
-      showToast('Account created & tasks synced');
+      signingUpRef.current = true;
+      try {
+        const cred = await createUserWithEmailAndPassword(auth, emailAddr, pwd);
+        await updateProfile(cred.user, { displayName: values.fullName });
+        await createRegisteredAccount({
+          uid: cred.user.uid,
+          email: (cred.user.email || emailAddr).toLowerCase(),
+          values,
+          themeId: settings.themeId,
+          darkMode: settings.darkMode,
+          initialStats: yearStats,
+        });
+        try {
+          await uploadLocalTasksBatch(cred.user.uid, tasksByDate);
+        } catch (uploadErr) {
+          console.error('Initial task sync skipped:', uploadErr);
+        }
+        const created = await fetchRegisteredAccount(cred.user.uid);
+        setProfile(created);
+        showToast('Account created & tasks synced');
+      } finally {
+        signingUpRef.current = false;
+      }
     },
     [settings.themeId, settings.darkMode, yearStats, tasksByDate, showToast]
   );
@@ -423,11 +437,6 @@ export default function App() {
     await sendPasswordResetEmail(auth, emailAddr);
   }, []);
 
-  const handleSendVerification = useCallback(async () => {
-    if (!auth.currentUser) return;
-    await sendEmailVerification(auth.currentUser);
-  }, []);
-
   const handleSaveAccountProfile = useCallback(
     async (values: AccountFormValues, isNew: boolean) => {
       if (!authUser || !authUser.email) {
@@ -437,13 +446,17 @@ export default function App() {
       if (isNew) {
         await createRegisteredAccount({
           uid: authUser.uid,
-          email: authUser.email,
+          email: authUser.email.toLowerCase(),
           values,
           themeId: settings.themeId,
           darkMode: settings.darkMode,
           initialStats: yearStats,
         });
-        await uploadLocalTasksBatch(authUser.uid, tasksByDate);
+        try {
+          await uploadLocalTasksBatch(authUser.uid, tasksByDate);
+        } catch (uploadErr) {
+          console.error('Initial task sync skipped:', uploadErr);
+        }
         const created = await fetchRegisteredAccount(authUser.uid);
         setProfile(created);
         showToast('Account created & tasks synced');
@@ -610,7 +623,6 @@ export default function App() {
         onEmailSignUp={handleEmailSignUp}
         onEmailSignIn={handleEmailSignIn}
         onPasswordReset={handlePasswordReset}
-        onSendVerification={handleSendVerification}
         onSaveProfile={handleSaveAccountProfile}
         onSignOut={handleSignOut}
         onOpenAdminUsers={() => {

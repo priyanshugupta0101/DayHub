@@ -6,8 +6,6 @@ import {
   LogOut,
   Users,
   Pencil,
-  CheckCircle2,
-  Mail,
   ChevronDown,
 } from 'lucide-react';
 import { User } from 'firebase/auth';
@@ -42,7 +40,6 @@ interface AccountModalProps {
   ) => Promise<void>;
   onEmailSignIn: (email: string, password: string) => Promise<void>;
   onPasswordReset: (email: string) => Promise<void>;
-  onSendVerification: () => Promise<void>;
   onSaveProfile: (values: AccountFormValues, isNew: boolean) => Promise<void>;
   onSignOut: () => Promise<void>;
   onOpenAdminUsers: () => void;
@@ -72,6 +69,9 @@ function getFriendlyAuthError(error: unknown): string {
   if (raw.includes('auth/too-many-requests')) {
     return 'Too many attempts. Please wait a moment and try again.';
   }
+  if (raw.includes('Missing or insufficient permissions') || raw.includes('permission-denied')) {
+    return 'Account created, but saving your profile was blocked. Please try again.';
+  }
   return 'Could not complete that request. Please try again.';
 }
 
@@ -87,7 +87,6 @@ export const AccountModal: React.FC<AccountModalProps> = ({
   onEmailSignUp,
   onEmailSignIn,
   onPasswordReset,
-  onSendVerification,
   onSaveProfile,
   onSignOut,
   onOpenAdminUsers,
@@ -318,19 +317,6 @@ export const AccountModal: React.FC<AccountModalProps> = ({
       setErrorMsg('Could not save your profile right now. Please try again.');
     } finally {
       setSubmitting(false);
-    }
-  };
-
-  const handleSendVerifyClick = async () => {
-    setErrorMsg(null);
-    setInfoMsg(null);
-    try {
-      await onSendVerification();
-      setInfoMsg(
-        'Verification email sent. Check your inbox and sign back in after verifying.'
-      );
-    } catch {
-      setErrorMsg('Could not send verification email right now.');
     }
   };
 
@@ -901,28 +887,9 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                 <div className="font-display text-[17px] font-bold text-[#17201b] dark:text-[#eef2ef]">
                   {profile.fullName}
                 </div>
-                <div className="mt-0.5 flex items-center gap-1.5 text-xs text-[#64736a] dark:text-[#93a49a]">
+                <div className="mt-0.5 text-xs text-[#64736a] dark:text-[#93a49a]">
                   <span className="truncate">{profile.email}</span>
-                  {authUser.emailVerified && (
-                    <CheckCircle2
-                      size={13}
-                      className="shrink-0"
-                      style={{ color: tokens.accent }}
-                    />
-                  )}
                 </div>
-
-                {!authUser.emailVerified && (
-                  <button
-                    type="button"
-                    onClick={handleSendVerifyClick}
-                    className="mt-2 inline-flex cursor-pointer items-center gap-1.5 text-[11px] font-semibold underline-offset-2 hover:underline"
-                    style={{ color: tokens.accentText }}
-                  >
-                    <Mail size={12} />
-                    <span>Send verification email</span>
-                  </button>
-                )}
 
                 <div className="mt-3.5 grid grid-cols-2 gap-x-4 gap-y-2.5 border-t border-black/[0.06] pt-3 text-xs dark:border-white/[0.07]">
                   <div className="col-span-2">

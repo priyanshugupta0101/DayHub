@@ -7,7 +7,6 @@ import {
   getDocs,
   limit,
   onSnapshot,
-  orderBy,
   query,
   serverTimestamp,
   setDoc,
@@ -145,7 +144,7 @@ export async function createRegisteredAccount(params: {
   const dailyTaskGoal = sanitizeGoal(values.dailyTaskGoal);
   const profileLabel = buildProfileLabel(fullName, collegeName);
   const safeTheme = sanitizeTheme(themeId);
-  const safeEmail = clampString(email, 160);
+  const safeEmail = clampString(email.toLowerCase(), 160);
 
   const batch = writeBatch(db);
   const userRef = doc(db, REGISTERED_USERS_COLLECTION, uid);
@@ -370,17 +369,26 @@ export async function fetchRegisteredUsersDirectory(): Promise<{
   const path = REGISTERED_USERS_COLLECTION;
   try {
     const collRef = collection(db, REGISTERED_USERS_COLLECTION);
-    const [countSnap, listSnap] = await Promise.all([
-      getCountFromServer(collRef),
-      getDocs(query(collRef, orderBy('registeredAt', 'desc'), limit(100))),
-    ]);
+    const listSnap = await getDocs(query(collRef, limit(200)));
 
-    const users: RegisteredUserProfile[] = listSnap.docs.map((d) =>
-      mapRegisteredUser(d.data() as Record<string, unknown>, d.id)
-    );
+    const users: RegisteredUserProfile[] = listSnap.docs
+      .map((d) => mapRegisteredUser(d.data() as Record<string, unknown>, d.id))
+      .sort((a, b) => {
+        const timeA = a.registeredAt ? a.registeredAt.getTime() : 0;
+        const timeB = b.registeredAt ? b.registeredAt.getTime() : 0;
+        return timeB - timeA;
+      });
+
+    let totalCount = users.length;
+    try {
+      const countSnap = await getCountFromServer(collRef);
+      totalCount = Math.max(countSnap.data().count, users.length);
+    } catch {
+      totalCount = users.length;
+    }
 
     return {
-      totalCount: countSnap.data().count,
+      totalCount,
       users,
     };
   } catch (error) {

@@ -31,8 +31,13 @@ export const AdminUsersModal: React.FC<AdminUsersModalProps> = ({
       const result = await fetchRegisteredUsersDirectory();
       setTotalCount(result.totalCount);
       setUsers(result.users);
-    } catch {
-      setErrorMsg('Unable to load registered users right now.');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      if (msg.includes('Missing or insufficient permissions') || msg.includes('permission-denied')) {
+        setErrorMsg('Admin access requires signing in with the verified admin email.');
+      } else {
+        setErrorMsg('Unable to load registered users right now.');
+      }
     } finally {
       setLoading(false);
     }
