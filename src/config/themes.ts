@@ -1,4 +1,4 @@
-import { ThemeId, ThemePalette } from './types';
+import { ThemeId, ThemePalette } from '../types';
 
 export const THEMES: Record<ThemeId, ThemePalette> = {
   meadow: {

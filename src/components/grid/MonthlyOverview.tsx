@@ -1,8 +1,8 @@
 import React, { useMemo } from 'react';
 import { ChevronDown } from 'lucide-react';
-import { MonthSummary, TasksByDate, ThemeId } from '../types';
-import { getThemeTokens } from '../themes';
-import { getMonthlyBreakdown } from '../utils/date';
+import { MonthSummary, TasksByDate, ThemeId } from '../../types';
+import { getThemeTokens } from '../../config/themes';
+import { getMonthlyBreakdown } from '../../utils/date';
 
 interface MonthlyOverviewProps {
   year: number;

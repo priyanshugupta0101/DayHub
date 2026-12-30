@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { Download, Upload, RotateCcw } from 'lucide-react';
 import { AppSettings, TaskItem, TasksByDate, ThemeId } from './types';
-import { THEMES } from './themes';
+import { THEMES } from './config/themes';
 import {
   addDays,
   computeDayStats,
@@ -16,12 +16,12 @@ import {
   saveSettings,
   saveTasks,
 } from './utils/storage';
-import { Header } from './components/Header';
-import { ContributionGrid } from './components/ContributionGrid';
-import { DailyTaskList } from './components/DailyTaskList';
-import { MonthlyOverview } from './components/MonthlyOverview';
-import { ConfirmModal } from './components/ConfirmModal';
-import { Toast } from './components/Toast';
+import { Header } from './components/layout/Header';
+import { ContributionGrid } from './components/grid/ContributionGrid';
+import { DailyTaskList } from './components/tasks/DailyTaskList';
+import { MonthlyOverview } from './components/grid/MonthlyOverview';
+import { ConfirmModal } from './components/ui/ConfirmModal';
+import { Toast } from './components/ui/Toast';
 
 type ModalState = null | 'clear-day' | 'reset-all';
 

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Menu, Sun, Moon, Check, Palette, ChevronDown } from 'lucide-react';
-import { ThemeId } from '../types';
-import { THEME_LIST, THEMES, getThemeTokens } from '../themes';
+import { ThemeId } from '../../types';
+import { THEME_LIST, THEMES, getThemeTokens } from '../../config/themes';
 
 interface HeaderProps {
   themeId: ThemeId;

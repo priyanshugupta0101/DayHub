@@ -13,23 +13,22 @@ DayMit is a calm, GitHub-inspired daily task tracker launching for **2027**. Ins
 DayMit starts completely empty—no sign-up, no demo clutter, and no pre-filled history. Every day begins as a blank rounded square waiting for your first task.
 
 <p align="center">
-  <img src="./docs/assets/daymit-grid-blank.svg" alt="DayMit blank 2027 contribution grid in dark mode" width="100%" />
+  <img src="./docs/assets/daymit-grid-blank.svg" alt="DayMit blank 2027 contribution grid and stats card in dark mode" width="100%" />
 </p>
 
 ### Filled Grid & Sample Progress Report
 
-Below is an **illustrative Q1 2027 example** showing how DayMit visualizes partial days, full 100% days, streaks, and average completion as you build momentum.
+Below is an **illustrative Q1 2027 example** showing the exact DayMit layout as partial days, full 100% days, streaks, and average completion fill in over time.
 
 <p align="center">
   <img src="./docs/assets/daymit-report-filled.svg" alt="DayMit sample filled contribution grid and stats report for Q1 2027" width="100%" />
 </p>
 
-| Metric | Sample Q1 Value | What It Tracks |
-| :--- | :---: | :--- |
-| **Current streak** | `42 days` | Consecutive active days with at least one task completed |
-| **Best streak** | `42 days` | Longest uninterrupted run of active days in the year |
-| **Full days (100%)** | `63 days` | Days where every single planned task was completed |
-| **Avg completion** | `90%` | Average task completion ratio across all active days |
+### Sample Stats Card Close-Up
+
+<p align="center">
+  <img src="./docs/assets/daymit-stats-sample.svg" alt="DayMit sample progress stats card showing Current streak 42 days, Best streak 42 days, Full days 63 days, and Avg completion 90 percent" width="100%" />
+</p>
 
 ---
 
@@ -39,13 +38,11 @@ Below is an **illustrative Q1 2027 example** showing how DayMit visualizes parti
 2. **Add tasks for any date** — Select a square on the 2027 grid (or use the previous/next day arrows) and list the tasks you want to finish that day.
 3. **Earn deeper shades by finishing more** — DayMit colors each square automatically based on your exact completion ratio:
 
-| Completion Ratio | Square Shade | Meaning |
-| :--- | :--- | :--- |
-| `0%` (or no tasks) | Blank | Unchanged neutral square |
-| `1% – 25%` | Light tint | Started making progress |
-| `26% – 50%` | Soft tint | Up to half of your daily tasks finished (e.g., 5 of 10) |
-| `51% – 99%` | Rich tint | Most of your daily plan completed |
-| `100%` | Darkest shade | Every planned task for the day completed |
+   - **0% (or no tasks):** Blank neutral square
+   - **1% – 25%:** Light tint
+   - **26% – 50%:** Soft tint *(e.g., 5 of 10 tasks finished)*
+   - **51% – 99%:** Rich tint
+   - **100%:** Darkest shade
 
 4. **Track progress at your own pace** — Review your live streak cards below the grid, expand the collapsible **2027 by Month** dropdown whenever you want a monthly breakdown, or copy unfinished tasks forward into the next day.
 
@@ -68,6 +65,51 @@ Below is an **illustrative Q1 2027 example** showing how DayMit visualizes parti
 - **Students & exam candidates** building steady daily study routines across months.
 - **Founders, creators & freelancers** balancing daily priorities without bloated project-management software.
 - **Anyone entering 2027** who wants a calm, private, zero-friction place to stay consistent one day at a time.
+
+---
+
+## Project Structure
+
+DayMit is a client-side application (no backend server or database required). Root files are limited to essential build and deployment configs, with all application code cleanly organized inside `src/`:
+
+```text
+DayMit/
+├── docs/
+│   └── assets/                  # README preview visuals (SVG)
+├── public/
+│   └── favicon.svg              # Website tab icon
+├── src/
+│   ├── components/
+│   │   ├── grid/                # ContributionGrid & MonthlyOverview
+│   │   ├── layout/              # Header & appearance menu
+│   │   ├── tasks/               # DailyTaskList
+│   │   └── ui/                  # ConfirmModal & Toast
+│   ├── config/
+│   │   └── themes.ts            # Meadow, Honey & Coastal color palettes
+│   ├── styles/
+│   │   └── index.css            # Tailwind v4 setup & animations
+│   ├── types/
+│   │   └── index.ts             # Shared TypeScript interfaces
+│   ├── utils/
+│   │   ├── date.ts              # Local-noon calendar math & streak stats
+│   │   └── storage.ts           # localStorage persistence & JSON backups
+│   ├── App.tsx                  # Root application state & layout
+│   └── main.tsx                 # React entry point
+├── .env.example                 # Placeholder env variable names only (no secrets)
+├── .gitignore                   # Blocks .env*, keys, certs & build caches
+├── index.html                   # App metadata & favicon link
+├── package.json                 # Dependencies & scripts
+├── tsconfig.json                # TypeScript configuration
+└── vite.config.ts               # Vite configuration
+```
+
+---
+
+## Privacy & Security
+
+- **Zero API keys or secrets in this repository** — DayMit runs 100% in the browser with no external API calls, no server secrets, and no tracking.
+- **Protected `.gitignore`** — Environment files (`.env`, `.env.*`), private keys, certificates, credentials, and `.vercel/` caches are explicitly excluded from Git.
+- **Private user data** — Every task and setting stays exclusively on the user's own device in `localStorage`.
 
 ---
 

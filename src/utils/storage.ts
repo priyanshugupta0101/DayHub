@@ -1,5 +1,5 @@
 import { AppSettings, TasksByDate, ThemeId } from '../types';
-import { ALLOWED_THEME_IDS, DEFAULT_THEME_ID } from '../themes';
+import { ALLOWED_THEME_IDS, DEFAULT_THEME_ID } from '../config/themes';
 import { getDefaultDateKey, LAUNCH_YEAR } from './date';
 
 const TASKS_STORAGE_KEY = 'dayhub.tasks.v1';

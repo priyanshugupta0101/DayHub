@@ -5,14 +5,14 @@ import {
   TasksByDate,
   ThemeId,
   YearStats,
-} from '../types';
-import { getThemeTokens } from '../themes';
+} from '../../types';
+import { getThemeTokens } from '../../config/themes';
 import {
   LEVEL_DESCRIPTIONS,
   buildYearGrid,
   computeDayStats,
   formatLongDate,
-} from '../utils/date';
+} from '../../utils/date';
 
 interface ContributionGridProps {
   year: number;

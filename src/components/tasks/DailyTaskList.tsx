@@ -9,8 +9,8 @@ import {
   X,
   ArrowRightCircle,
 } from 'lucide-react';
-import { DayStats, TaskItem, ThemeId } from '../types';
-import { getThemeTokens } from '../themes';
+import { DayStats, TaskItem, ThemeId } from '../../types';
+import { getThemeTokens } from '../../config/themes';
 import {
   LAUNCH_DATE_KEY,
   LEVEL_DESCRIPTIONS,
@@ -19,7 +19,7 @@ import {
   formatLongDate,
   getDefaultDateKey,
   getRealTodayKey,
-} from '../utils/date';
+} from '../../utils/date';
 
 type FilterMode = 'all' | 'active' | 'completed';
 
