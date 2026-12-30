@@ -1,6 +1,23 @@
-import React, { useEffect, useMemo, useRef, useState, useCallback } from 'react';
+import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { Analytics } from '@vercel/analytics/react';
-import { AppSettings, TaskItem, TasksByDate, ThemeId } from './types';
+import {
+  createUserWithEmailAndPassword,
+  onAuthStateChanged,
+  sendEmailVerification,
+  sendPasswordResetEmail,
+  signInWithEmailAndPassword,
+  signOut,
+  updateProfile,
+  User,
+} from 'firebase/auth';
+import {
+  AccountFormValues,
+  AppSettings,
+  RegisteredUserProfile,
+  TaskItem,
+  TasksByDate,
+  ThemeId,
+} from './types';
 import { THEMES, getThemeTokens } from './config/themes';
 import {
   addDays,
@@ -14,12 +31,25 @@ import {
   saveSettings,
   saveTasks,
 } from './utils/storage';
+import { ADMIN_EMAIL, auth } from './lib/firebase';
+import {
+  createRegisteredAccount,
+  fetchRegisteredAccount,
+  saveDailyTasksForDate,
+  subscribeToDailyTasks,
+  syncPublicProfileStats,
+  updateAccountPreferences,
+  updateRegisteredAccountProfile,
+  uploadLocalTasksBatch,
+} from './services/accountService';
 import { Header } from './components/layout/Header';
 import { ContributionGrid } from './components/grid/ContributionGrid';
 import { DailyTaskList } from './components/tasks/DailyTaskList';
 import { MonthlyOverview } from './components/grid/MonthlyOverview';
 import { ConfirmModal } from './components/ui/ConfirmModal';
 import { Toast } from './components/ui/Toast';
+import { AccountModal } from './components/account/AccountModal';
+import { AdminUsersModal } from './components/account/AdminUsersModal';
 
 type ModalState = null | 'clear-day';
 
@@ -38,8 +68,23 @@ export default function App() {
   const [modal, setModal] = useState<ModalState>(null);
   const [toast, setToast] = useState<string | null>(null);
 
+  // Firebase Auth & registered account state
+  const [authReady, setAuthReady] = useState(false);
+  const [authUser, setAuthUser] = useState<User | null>(null);
+  const [profile, setProfile] = useState<RegisteredUserProfile | null>(null);
+  const [accountModalOpen, setAccountModalOpen] = useState(false);
+  const [adminModalOpen, setAdminModalOpen] = useState(false);
+
   const taskInputRef = useRef<HTMLInputElement>(null);
   const toastTimerRef = useRef<number | null>(null);
+  const lastSyncedStatsRef = useRef<string>('');
+  const initialCloudLoadRef = useRef<boolean>(false);
+
+  const isAdmin = Boolean(
+    authUser &&
+      authUser.emailVerified &&
+      authUser.email?.toLowerCase() === ADMIN_EMAIL
+  );
 
   const showToast = useCallback((message: string) => {
     setToast(message);
@@ -52,7 +97,54 @@ export default function App() {
     }, 2400);
   }, []);
 
-  // Persist tasks and settings silently in localStorage
+  // Auth readiness listener
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      setAuthUser(user);
+      initialCloudLoadRef.current = false;
+      lastSyncedStatsRef.current = '';
+
+      if (!user) {
+        setProfile(null);
+        setAuthReady(true);
+        return;
+      }
+
+      try {
+        const existingProfile = await fetchRegisteredAccount(user.uid);
+        setProfile(existingProfile);
+        if (existingProfile) {
+          setSettings((prev) => ({
+            ...prev,
+            themeId: existingProfile.themeId,
+            darkMode: existingProfile.darkMode,
+          }));
+        } else {
+          // Signed in via Google for the first time — prompt to finish name/college setup
+          setAccountModalOpen(true);
+        }
+      } catch (err) {
+        console.error('Failed loading profile:', err);
+      } finally {
+        setAuthReady(true);
+      }
+    });
+
+    return () => unsubscribe();
+  }, []);
+
+  // Real-time Firestore listener for daily tasks once registered & authenticated
+  const uid = profile?.uid;
+  useEffect(() => {
+    if (!authReady || !uid) return;
+    const unsubscribe = subscribeToDailyTasks(uid, (cloudTasks) => {
+      initialCloudLoadRef.current = true;
+      setTasksByDate(cloudTasks);
+    });
+    return () => unsubscribe();
+  }, [authReady, uid]);
+
+  // Persist tasks and settings silently in localStorage (offline/signed-out mirror)
   useEffect(() => {
     saveTasks(tasksByDate);
   }, [tasksByDate]);
@@ -86,6 +178,14 @@ export default function App() {
     }, 260);
   }, []);
 
+  const persistDayToCloud = useCallback(
+    (dateKey: string, nextTasks: TaskItem[]) => {
+      if (!profile?.uid) return;
+      void saveDailyTasksForDate(profile.uid, dateKey, nextTasks);
+    },
+    [profile?.uid]
+  );
+
   const activeTasks = useMemo(
     () => tasksByDate[settings.selectedDate] ?? [],
     [tasksByDate, settings.selectedDate]
@@ -100,6 +200,20 @@ export default function App() {
     () => computeYearStats(tasksByDate, settings.selectedYear),
     [tasksByDate, settings.selectedYear]
   );
+
+  // Debounced sync of public_profiles leaderboard stats when signed in & changed
+  useEffect(() => {
+    if (!profile?.uid || !initialCloudLoadRef.current) return;
+    const signature = `${yearStats.completedTasks}:${yearStats.activeDays}:${yearStats.currentStreak}:${yearStats.longestStreak}`;
+    if (lastSyncedStatsRef.current === signature) return;
+
+    const timer = window.setTimeout(() => {
+      lastSyncedStatsRef.current = signature;
+      void syncPublicProfileStats(profile.uid, yearStats);
+    }, 1200);
+
+    return () => window.clearTimeout(timer);
+  }, [profile?.uid, yearStats]);
 
   const previousDateKey = useMemo(
     () => addDays(settings.selectedDate, -1),
@@ -122,15 +236,26 @@ export default function App() {
 
   const handleChangeTheme = useCallback(
     (themeId: ThemeId) => {
-      setSettings((prev) => ({ ...prev, themeId }));
+      setSettings((prev) => {
+        if (profile?.uid) {
+          void updateAccountPreferences(profile.uid, themeId, prev.darkMode);
+        }
+        return { ...prev, themeId };
+      });
       showToast(`Switched theme to ${THEMES[themeId].name}`);
     },
-    [showToast]
+    [profile?.uid, showToast]
   );
 
   const handleToggleDarkMode = useCallback(() => {
-    setSettings((prev) => ({ ...prev, darkMode: !prev.darkMode }));
-  }, []);
+    setSettings((prev) => {
+      const nextDark = !prev.darkMode;
+      if (profile?.uid) {
+        void updateAccountPreferences(profile.uid, prev.themeId, nextDark);
+      }
+      return { ...prev, darkMode: nextDark };
+    });
+  }, [profile?.uid]);
 
   const handleAddTask = useCallback(
     (text: string) => {
@@ -141,12 +266,16 @@ export default function App() {
         completed: false,
         createdAt: new Date().toISOString(),
       };
-      setTasksByDate((prev) => ({
-        ...prev,
-        [dateKey]: [...(prev[dateKey] ?? []), newTask],
-      }));
+      setTasksByDate((prev) => {
+        const nextList = [...(prev[dateKey] ?? []), newTask];
+        persistDayToCloud(dateKey, nextList);
+        return {
+          ...prev,
+          [dateKey]: nextList,
+        };
+      });
     },
-    [settings.selectedDate]
+    [settings.selectedDate, persistDayToCloud]
   );
 
   const handleToggleTask = useCallback(
@@ -157,11 +286,12 @@ export default function App() {
         const updated = list.map((item) =>
           item.id === taskId ? { ...item, completed: !item.completed } : item
         );
+        persistDayToCloud(dateKey, updated);
         return { ...prev, [dateKey]: updated };
       });
       pulseDateCell(dateKey);
     },
-    [settings.selectedDate, pulseDateCell]
+    [settings.selectedDate, pulseDateCell, persistDayToCloud]
   );
 
   const handleUpdateTask = useCallback(
@@ -172,10 +302,11 @@ export default function App() {
         const updated = list.map((item) =>
           item.id === taskId ? { ...item, text } : item
         );
+        persistDayToCloud(dateKey, updated);
         return { ...prev, [dateKey]: updated };
       });
     },
-    [settings.selectedDate]
+    [settings.selectedDate, persistDayToCloud]
   );
 
   const handleDeleteTask = useCallback(
@@ -184,6 +315,7 @@ export default function App() {
       setTasksByDate((prev) => {
         const list = prev[dateKey] ?? [];
         const updated = list.filter((item) => item.id !== taskId);
+        persistDayToCloud(dateKey, updated);
         if (updated.length === 0) {
           const next = { ...prev };
           delete next[dateKey];
@@ -193,7 +325,7 @@ export default function App() {
       });
       pulseDateCell(dateKey);
     },
-    [settings.selectedDate, pulseDateCell]
+    [settings.selectedDate, pulseDateCell, persistDayToCloud]
   );
 
   const handleToggleAll = useCallback(
@@ -202,9 +334,11 @@ export default function App() {
       setTasksByDate((prev) => {
         const list = prev[dateKey] ?? [];
         if (list.length === 0) return prev;
+        const updated = list.map((item) => ({ ...item, completed: complete }));
+        persistDayToCloud(dateKey, updated);
         return {
           ...prev,
-          [dateKey]: list.map((item) => ({ ...item, completed: complete })),
+          [dateKey]: updated,
         };
       });
       pulseDateCell(dateKey);
@@ -214,7 +348,7 @@ export default function App() {
           : `Unchecked all tasks for ${formatCompactDate(dateKey)}`
       );
     },
-    [settings.selectedDate, pulseDateCell, showToast]
+    [settings.selectedDate, pulseDateCell, showToast, persistDayToCloud]
   );
 
   const handleCarryOver = useCallback(() => {
@@ -230,14 +364,18 @@ export default function App() {
       createdAt: new Date().toISOString(),
     }));
 
-    setTasksByDate((prev) => ({
-      ...prev,
-      [dateKey]: [...(prev[dateKey] ?? []), ...copied],
-    }));
+    setTasksByDate((prev) => {
+      const nextList = [...(prev[dateKey] ?? []), ...copied];
+      persistDayToCloud(dateKey, nextList);
+      return {
+        ...prev,
+        [dateKey]: nextList,
+      };
+    });
     showToast(
       `Copied ${copied.length} unfinished ${copied.length === 1 ? 'task' : 'tasks'} to ${formatCompactDate(dateKey)}`
     );
-  }, [tasksByDate, previousDateKey, settings.selectedDate, showToast]);
+  }, [tasksByDate, previousDateKey, settings.selectedDate, showToast, persistDayToCloud]);
 
   const handleConfirmClearDay = useCallback(() => {
     const dateKey = settings.selectedDate;
@@ -246,10 +384,85 @@ export default function App() {
       delete next[dateKey];
       return next;
     });
+    persistDayToCloud(dateKey, []);
     setModal(null);
     pulseDateCell(dateKey);
     showToast(`Cleared tasks for ${formatCompactDate(dateKey)}`);
-  }, [settings.selectedDate, pulseDateCell, showToast]);
+  }, [settings.selectedDate, pulseDateCell, showToast, persistDayToCloud]);
+
+  const handleEmailSignUp = useCallback(
+    async (emailAddr: string, pwd: string, values: AccountFormValues) => {
+      const cred = await createUserWithEmailAndPassword(auth, emailAddr, pwd);
+      await updateProfile(cred.user, { displayName: values.fullName });
+      await createRegisteredAccount({
+        uid: cred.user.uid,
+        email: cred.user.email || emailAddr,
+        values,
+        themeId: settings.themeId,
+        darkMode: settings.darkMode,
+        initialStats: yearStats,
+      });
+      await uploadLocalTasksBatch(cred.user.uid, tasksByDate);
+      const created = await fetchRegisteredAccount(cred.user.uid);
+      setProfile(created);
+      void sendEmailVerification(cred.user).catch(() => {});
+      showToast('Account created & tasks synced');
+    },
+    [settings.themeId, settings.darkMode, yearStats, tasksByDate, showToast]
+  );
+
+  const handleEmailSignIn = useCallback(
+    async (emailAddr: string, pwd: string) => {
+      await signInWithEmailAndPassword(auth, emailAddr, pwd);
+      showToast('Signed in');
+    },
+    [showToast]
+  );
+
+  const handlePasswordReset = useCallback(async (emailAddr: string) => {
+    await sendPasswordResetEmail(auth, emailAddr);
+  }, []);
+
+  const handleSendVerification = useCallback(async () => {
+    if (!auth.currentUser) return;
+    await sendEmailVerification(auth.currentUser);
+  }, []);
+
+  const handleSaveAccountProfile = useCallback(
+    async (values: AccountFormValues, isNew: boolean) => {
+      if (!authUser || !authUser.email) {
+        throw new Error('Must be signed in to save profile.');
+      }
+
+      if (isNew) {
+        await createRegisteredAccount({
+          uid: authUser.uid,
+          email: authUser.email,
+          values,
+          themeId: settings.themeId,
+          darkMode: settings.darkMode,
+          initialStats: yearStats,
+        });
+        await uploadLocalTasksBatch(authUser.uid, tasksByDate);
+        const created = await fetchRegisteredAccount(authUser.uid);
+        setProfile(created);
+        showToast('Account created & tasks synced');
+      } else {
+        await updateRegisteredAccountProfile(authUser.uid, values);
+        const updated = await fetchRegisteredAccount(authUser.uid);
+        setProfile(updated);
+        showToast('Profile updated');
+      }
+    },
+    [authUser, settings.themeId, settings.darkMode, yearStats, tasksByDate, showToast]
+  );
+
+  const handleSignOut = useCallback(async () => {
+    await signOut(auth);
+    setAccountModalOpen(false);
+    setAdminModalOpen(false);
+    showToast('Signed out');
+  }, [showToast]);
 
   const handleJumpToSection = useCallback((sectionId: string) => {
     if (sectionId === 'monthly-overview') {
@@ -273,14 +486,17 @@ export default function App() {
     }, 260);
   }, []);
 
-  const handleJumpToMonth = useCallback((year: number, monthIndex: number) => {
-    const key = `${year}-${String(monthIndex + 1).padStart(2, '0')}-01`;
-    handleSelectDate(key);
-    const el = document.getElementById('daily-tasks');
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  }, [handleSelectDate]);
+  const handleJumpToMonth = useCallback(
+    (year: number, monthIndex: number) => {
+      const key = `${year}-${String(monthIndex + 1).padStart(2, '0')}-01`;
+      handleSelectDate(key);
+      const el = document.getElementById('daily-tasks');
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    },
+    [handleSelectDate]
+  );
 
   const tokens = useMemo(
     () => getThemeTokens(settings.themeId, settings.darkMode),
@@ -288,12 +504,17 @@ export default function App() {
   );
 
   return (
-    <div id="top" className="min-h-screen flex flex-col">
+    <div id="top" className="flex min-h-screen flex-col">
       <Header
         themeId={settings.themeId}
         darkMode={settings.darkMode}
+        isSignedIn={Boolean(authUser)}
+        profile={profile}
+        isAdmin={isAdmin}
         onChangeTheme={handleChangeTheme}
         onToggleDarkMode={handleToggleDarkMode}
+        onOpenAccount={() => setAccountModalOpen(true)}
+        onOpenAdminUsers={() => setAdminModalOpen(true)}
         onJumpToSection={handleJumpToSection}
         onPrimaryAction={handlePrimaryAddAction}
       />
@@ -375,6 +596,34 @@ export default function App() {
         confirmLabel="Clear day"
         onConfirm={handleConfirmClearDay}
         onCancel={() => setModal(null)}
+      />
+
+      <AccountModal
+        open={accountModalOpen}
+        authUser={authUser}
+        profile={profile}
+        isAdmin={isAdmin}
+        loadingAuth={!authReady}
+        themeId={settings.themeId}
+        darkMode={settings.darkMode}
+        onClose={() => setAccountModalOpen(false)}
+        onEmailSignUp={handleEmailSignUp}
+        onEmailSignIn={handleEmailSignIn}
+        onPasswordReset={handlePasswordReset}
+        onSendVerification={handleSendVerification}
+        onSaveProfile={handleSaveAccountProfile}
+        onSignOut={handleSignOut}
+        onOpenAdminUsers={() => {
+          setAccountModalOpen(false);
+          setAdminModalOpen(true);
+        }}
+      />
+
+      <AdminUsersModal
+        open={adminModalOpen && isAdmin}
+        themeId={settings.themeId}
+        darkMode={settings.darkMode}
+        onClose={() => setAdminModalOpen(false)}
       />
 
       <Toast message={toast} />

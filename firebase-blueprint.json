@@ -1,0 +1,259 @@
+{
+  "entities": {
+    "RegisteredUser": {
+      "title": "RegisteredUser",
+      "description": "Private registered account profile for DayMit users (contains email PII, accessible only by owner and verified platform admin).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth user ID matching the document ID."
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "User's display or full name."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 160,
+          "description": "Account email address."
+        },
+        "dateOfBirth": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "User's date of birth in YYYY-MM-DD format (private PII, never exposed in public_profiles)."
+        },
+        "collegeName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "College, university, or institution name."
+        },
+        "roleTrack": {
+          "type": "string",
+          "enum": ["Student", "Developer", "Creator", "Professional", "Learner", "Other"],
+          "description": "Non-personal productivity track."
+        },
+        "primaryFocus": {
+          "type": "string",
+          "enum": ["Coding", "Exams", "Reading", "Projects", "Fitness", "Design", "General"],
+          "description": "Primary productivity goal focus."
+        },
+        "dailyTaskGoal": {
+          "type": "number",
+          "description": "Target number of daily tasks (1 to 50)."
+        },
+        "targetYear": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 12,
+          "description": "Optional graduation or target year (e.g., 2027, 2028, or empty)."
+        },
+        "profileLabel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 210,
+          "description": "Human-readable console label formatted as 'Full Name — College Name'."
+        },
+        "themeId": {
+          "type": "string",
+          "enum": ["meadow", "amber", "sky"],
+          "description": "Preferred grid color theme."
+        },
+        "darkMode": {
+          "type": "boolean",
+          "description": "Preferred dark or light surface mode."
+        },
+        "registeredAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the account was registered (immutable)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last profile update."
+        }
+      },
+      "required": [
+        "uid",
+        "fullName",
+        "email",
+        "dateOfBirth",
+        "collegeName",
+        "roleTrack",
+        "primaryFocus",
+        "dailyTaskGoal",
+        "targetYear",
+        "profileLabel",
+        "themeId",
+        "darkMode",
+        "registeredAt",
+        "updatedAt"
+      ]
+    },
+    "PublicProfile": {
+      "title": "PublicProfile",
+      "description": "Non-PII profile summary prepared for the future leaderboard (contains NO email or private contact info).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth user ID matching the document ID."
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "User's display or full name."
+        },
+        "collegeName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "College or university name."
+        },
+        "roleTrack": {
+          "type": "string",
+          "enum": ["Student", "Developer", "Creator", "Professional", "Learner", "Other"],
+          "description": "Non-personal productivity track."
+        },
+        "primaryFocus": {
+          "type": "string",
+          "enum": ["Coding", "Exams", "Reading", "Projects", "Fitness", "Design", "General"],
+          "description": "Primary productivity goal focus."
+        },
+        "dailyTaskGoal": {
+          "type": "number",
+          "description": "Target number of daily tasks (1 to 50)."
+        },
+        "targetYear": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 12,
+          "description": "Optional graduation or target year."
+        },
+        "profileLabel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 210,
+          "description": "Human-readable console label formatted as 'Full Name — College Name'."
+        },
+        "totalCompletedTasks": {
+          "type": "number",
+          "description": "Total completed tasks synced from the user's grid."
+        },
+        "activeDaysCount": {
+          "type": "number",
+          "description": "Total active days with at least one completed task."
+        },
+        "currentStreak": {
+          "type": "number",
+          "description": "Current consecutive active day streak."
+        },
+        "bestStreak": {
+          "type": "number",
+          "description": "Longest consecutive active day streak."
+        },
+        "joinedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the user joined (immutable)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last summary update."
+        }
+      },
+      "required": [
+        "uid",
+        "fullName",
+        "collegeName",
+        "roleTrack",
+        "primaryFocus",
+        "dailyTaskGoal",
+        "targetYear",
+        "profileLabel",
+        "totalCompletedTasks",
+        "activeDaysCount",
+        "currentStreak",
+        "bestStreak",
+        "joinedAt",
+        "updatedAt"
+      ]
+    },
+    "DailyTasksRecord": {
+      "title": "DailyTasksRecord",
+      "description": "All tasks for a single calendar date belonging to a registered DayMit user.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "dateKey": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "ISO date key matching the document ID (e.g., 2027-01-01)."
+        },
+        "tasks": {
+          "type": "array",
+          "description": "Bounded list of up to 100 task items for the day."
+        },
+        "completedCount": {
+          "type": "number",
+          "description": "Count of completed tasks for quick reporting."
+        },
+        "totalCount": {
+          "type": "number",
+          "description": "Total number of tasks for the day."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last modification."
+        }
+      },
+      "required": [
+        "ownerUid",
+        "dateKey",
+        "tasks",
+        "completedCount",
+        "totalCount",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/registered_users/{userId}": {
+      "schema": { "$ref": "#/entities/RegisteredUser" },
+      "description": "Private directory of registered DayMit users with name, verified email, college name, and productivity preferences. Readable only by the owner and verified admin."
+    },
+    "/public_profiles/{userId}": {
+      "schema": { "$ref": "#/entities/PublicProfile" },
+      "description": "Non-PII profile and streak summary documents separated from email addresses, ready for the future leaderboard feature."
+    },
+    "/user_daily_tasks/{userId}/days/{dateKey}": {
+      "schema": { "$ref": "#/entities/DailyTasksRecord" },
+      "description": "Per-day task lists organized under each registered user using readable YYYY-MM-DD document IDs."
+    }
+  }
+}

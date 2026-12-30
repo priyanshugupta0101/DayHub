@@ -1,13 +1,28 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Menu, Sun, Moon, Check, Palette, ChevronDown } from 'lucide-react';
-import { ThemeId } from '../../types';
+import {
+  Menu,
+  Sun,
+  Moon,
+  Check,
+  Palette,
+  ChevronDown,
+  UserPlus,
+  UserCheck,
+  Users,
+} from 'lucide-react';
+import { RegisteredUserProfile, ThemeId } from '../../types';
 import { THEME_LIST, THEMES, getThemeTokens } from '../../config/themes';
 
 interface HeaderProps {
   themeId: ThemeId;
   darkMode: boolean;
+  isSignedIn: boolean;
+  profile: RegisteredUserProfile | null;
+  isAdmin: boolean;
   onChangeTheme: (themeId: ThemeId) => void;
   onToggleDarkMode: () => void;
+  onOpenAccount: () => void;
+  onOpenAdminUsers: () => void;
   onJumpToSection: (sectionId: string) => void;
   onPrimaryAction: () => void;
 }
@@ -15,8 +30,13 @@ interface HeaderProps {
 export const Header: React.FC<HeaderProps> = ({
   themeId,
   darkMode,
+  isSignedIn,
+  profile,
+  isAdmin,
   onChangeTheme,
   onToggleDarkMode,
+  onOpenAccount,
+  onOpenAdminUsers,
   onJumpToSection,
   onPrimaryAction,
 }) => {
@@ -138,10 +158,57 @@ export const Header: React.FC<HeaderProps> = ({
             {menuOpen && (
               <div
                 role="menu"
-                aria-label="Appearance menu"
-                className="animate-subtle-rise absolute right-0 top-[calc(100%+10px)] z-40 w-[256px] rounded-[20px] border border-black/[0.08] bg-white p-2.5 shadow-[0_14px_34px_rgba(15,23,42,0.12)] dark:border-white/[0.1] dark:bg-[#171e1a] dark:shadow-[0_18px_42px_rgba(0,0,0,0.55)]"
+                aria-label="Account and appearance menu"
+                className="animate-subtle-rise absolute right-0 top-[calc(100%+10px)] z-40 w-[264px] rounded-[20px] border border-black/[0.08] bg-white p-2.5 shadow-[0_14px_34px_rgba(15,23,42,0.12)] dark:border-white/[0.1] dark:bg-[#171e1a] dark:shadow-[0_18px_42px_rgba(0,0,0,0.55)]"
               >
-                {/* Option 1: Color theme dropdown toggle */}
+                {/* Option 1: Account / Create Account */}
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onOpenAccount();
+                  }}
+                  className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-2.5 py-2.5 text-left transition-colors hover:bg-[#f6f7f6] focus-visible:outline-none focus-visible:ring-2 dark:hover:bg-[#1e2722]"
+                >
+                  <span className="flex min-w-0 items-center gap-2.5 text-[13px] font-semibold text-[#17201b] dark:text-[#eef2ef]">
+                    {isSignedIn ? (
+                      <UserCheck size={15} style={{ color: tokens.accent }} className="shrink-0" />
+                    ) : (
+                      <UserPlus size={15} className="shrink-0" />
+                    )}
+                    <span className="truncate">
+                      {profile ? profile.fullName : isSignedIn ? 'Finish account' : 'Create account'}
+                    </span>
+                  </span>
+                  <span className="shrink-0 text-[11px] font-medium text-[#64736a] dark:text-[#93a49a]">
+                    {profile ? 'Profile' : isSignedIn ? 'Setup' : 'Sign in'}
+                  </span>
+                </button>
+
+                {isAdmin && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      onOpenAdminUsers();
+                    }}
+                    className="mt-0.5 flex w-full cursor-pointer items-center justify-between rounded-xl px-2.5 py-2.5 text-left transition-colors hover:bg-[#f6f7f6] focus-visible:outline-none focus-visible:ring-2 dark:hover:bg-[#1e2722]"
+                  >
+                    <span className="flex items-center gap-2.5 text-[13px] font-semibold text-[#17201b] dark:text-[#eef2ef]">
+                      <Users size={15} />
+                      <span>Registered users</span>
+                    </span>
+                    <span className="text-[11px] font-medium text-[#64736a] dark:text-[#93a49a]">
+                      Admin
+                    </span>
+                  </button>
+                )}
+
+                <div className="my-1.5 border-t border-black/[0.06] dark:border-white/[0.08]" />
+
+                {/* Option 2: Color theme dropdown toggle */}
                 <div>
                   <button
                     type="button"
@@ -232,7 +299,7 @@ export const Header: React.FC<HeaderProps> = ({
                 {/* Divider */}
                 <div className="my-1.5 border-t border-black/[0.06] dark:border-white/[0.08]" />
 
-                {/* Option 2: Dark / Light mode toggle */}
+                {/* Option 3: Dark / Light mode toggle */}
                 <button
                   type="button"
                   role="menuitemcheckbox"

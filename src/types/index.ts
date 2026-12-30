@@ -93,3 +93,47 @@ export interface AppSettings {
   selectedYear: number;
   selectedDate: string;
 }
+
+export type RoleTrack =
+  | 'Student'
+  | 'Developer'
+  | 'Creator'
+  | 'Professional'
+  | 'Learner'
+  | 'Other';
+
+export type PrimaryFocus =
+  | 'Coding'
+  | 'Exams'
+  | 'Reading'
+  | 'Projects'
+  | 'Fitness'
+  | 'Design'
+  | 'General';
+
+export interface RegisteredUserProfile {
+  uid: string;
+  fullName: string;
+  email: string;
+  dateOfBirth: string;
+  collegeName: string;
+  roleTrack: RoleTrack;
+  primaryFocus: PrimaryFocus;
+  dailyTaskGoal: number;
+  targetYear: string;
+  profileLabel: string;
+  themeId: 'meadow' | 'amber' | 'sky';
+  darkMode: boolean;
+  registeredAt: Date | null;
+  updatedAt: Date | null;
+}
+
+export interface AccountFormValues {
+  fullName: string;
+  dateOfBirth: string;
+  collegeName: string;
+  roleTrack: RoleTrack;
+  primaryFocus: PrimaryFocus;
+  dailyTaskGoal: number;
+  targetYear: string;
+}
