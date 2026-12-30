@@ -82,7 +82,7 @@ Below is an **illustrative Q1 2027 example** showing how DayMit visualizes parti
 
 ## Copyright & Proprietary Notice
 
-© 2026–2027 **Priyanshi Gupta**. **All Rights Reserved.**
+© 2026–2027 **Priyanshu Gupta**. **All Rights Reserved.**
 
 This repository, including its source code, UI/UX layout, visual assets, branding (**DayMit**), and underlying product concept, is proprietary and protected by copyright law.
 
@@ -97,5 +97,5 @@ For licensing or permission inquiries, please contact the repository owner direc
 ---
 
 <p align="center">
-  <strong>Made with</strong> ❤️ <strong>by</strong> <strong>Priyanshi Gupta</strong>
+  <strong>Made with</strong> ❤️ <strong>by</strong> <strong>Priyanshu Gupta</strong>
 </p>
