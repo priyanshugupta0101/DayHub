@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { Analytics } from '@vercel/analytics/react';
+import { ArrowUpRight } from 'lucide-react';
 import {
   createUserWithEmailAndPassword,
   onAuthStateChanged,
@@ -592,7 +593,7 @@ export default function App() {
               href="https://github.com/priyanshugupta0101"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center rounded-lg border px-2.5 py-0.5 font-mono text-[12px] font-bold tracking-tight transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2"
+              className="ml-0.5 inline-flex -rotate-3 items-center gap-1 rounded-lg border px-2.5 py-0.5 font-mono text-[12px] font-bold tracking-tight transition-all duration-150 hover:rotate-0 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2"
               style={{
                 backgroundColor: tokens.accentSoft,
                 color: tokens.accentText,
@@ -600,7 +601,8 @@ export default function App() {
                 ['--tw-ring-color' as string]: tokens.ring,
               }}
             >
-              Priyanshu Gupta
+              <span>Priyanshu Gupta</span>
+              <ArrowUpRight size={14} strokeWidth={2.75} aria-hidden="true" className="shrink-0" />
             </a>
           </p>
         </div>
