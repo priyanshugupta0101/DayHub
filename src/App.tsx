@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState, useCallback } from 'react';
+import { Analytics } from '@vercel/analytics/react';
 import { AppSettings, TaskItem, TasksByDate, ThemeId } from './types';
 import { THEMES, getThemeTokens } from './config/themes';
 import {
@@ -377,6 +378,7 @@ export default function App() {
       />
 
       <Toast message={toast} />
+      <Analytics />
     </div>
   );
 }
