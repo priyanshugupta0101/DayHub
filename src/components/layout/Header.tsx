@@ -159,7 +159,7 @@ export const Header: React.FC<HeaderProps> = ({
               <div
                 role="menu"
                 aria-label="Account and appearance menu"
-                className="animate-subtle-rise absolute right-0 top-[calc(100%+10px)] z-40 w-[264px] rounded-[20px] border border-black/[0.08] bg-white p-2.5 shadow-[0_14px_34px_rgba(15,23,42,0.12)] dark:border-white/[0.1] dark:bg-[#171e1a] dark:shadow-[0_18px_42px_rgba(0,0,0,0.55)]"
+                className="animate-subtle-rise absolute right-0 top-[calc(100%+10px)] z-40 w-[264px] max-w-[calc(100vw-24px)] rounded-[20px] border border-black/[0.08] bg-white p-2.5 shadow-[0_14px_34px_rgba(15,23,42,0.12)] dark:border-white/[0.1] dark:bg-[#171e1a] dark:shadow-[0_18px_42px_rgba(0,0,0,0.55)]"
               >
                 {/* Option 1: Account / Create Account */}
                 <button

@@ -71,11 +71,11 @@ export const AdminUsersModal: React.FC<AdminUsersModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="admin-users-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-black/60 p-3 backdrop-blur-[2px] sm:p-5"
       onClick={onClose}
     >
       <div
-        className="animate-subtle-rise flex max-h-[86vh] w-full max-w-[780px] flex-col rounded-[26px] border border-black/[0.08] bg-white p-6 shadow-2xl dark:border-white/[0.1] dark:bg-[#151b18]"
+        className="animate-subtle-rise flex max-h-[calc(100dvh-24px)] w-full max-w-[780px] flex-col overflow-hidden rounded-[22px] border border-black/[0.08] bg-white p-4 shadow-2xl sm:max-h-[calc(100dvh-40px)] sm:rounded-[26px] sm:p-6 dark:border-white/[0.1] dark:bg-[#151b18]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4">
