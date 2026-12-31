@@ -9,7 +9,6 @@ import {
   UserPlus,
   UserCheck,
   Users,
-  LayoutGrid,
   Download,
 } from 'lucide-react';
 import { RegisteredUserProfile, ThemeId } from '../../types';
@@ -26,7 +25,6 @@ interface HeaderProps {
   onToggleDarkMode: () => void;
   onOpenAccount: () => void;
   onOpenAdminUsers: () => void;
-  onOpenWidgets: () => void;
   onOpenInstall: () => void;
   onJumpToSection: (sectionId: string) => void;
   onPrimaryAction: () => void;
@@ -43,7 +41,6 @@ export const Header: React.FC<HeaderProps> = ({
   onToggleDarkMode,
   onOpenAccount,
   onOpenAdminUsers,
-  onOpenWidgets,
   onOpenInstall,
   onJumpToSection,
   onPrimaryAction,
@@ -213,24 +210,6 @@ export const Header: React.FC<HeaderProps> = ({
                     </span>
                   </button>
                 )}
-
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    onOpenWidgets();
-                  }}
-                  className="mt-0.5 flex w-full cursor-pointer items-center justify-between rounded-xl px-2.5 py-2.5 text-left transition-colors hover:bg-[#f6f7f6] focus-visible:outline-none focus-visible:ring-2 dark:hover:bg-[#1e2722]"
-                >
-                  <span className="flex items-center gap-2.5 text-[13px] font-semibold text-[#17201b] dark:text-[#eef2ef]">
-                    <LayoutGrid size={15} />
-                    <span>Widgets</span>
-                  </span>
-                  <span className="text-[11px] font-medium text-[#64736a] dark:text-[#93a49a]">
-                    2 styles
-                  </span>
-                </button>
 
                 {!isInstalled && (
                   <button

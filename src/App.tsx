@@ -50,7 +50,6 @@ import { ConfirmModal } from './components/ui/ConfirmModal';
 import { Toast } from './components/ui/Toast';
 import { AccountModal } from './components/account/AccountModal';
 import { AdminUsersModal } from './components/account/AdminUsersModal';
-import { WidgetsModal } from './components/widgets/WidgetsModal';
 import { InstallPromptModal } from './components/pwa/InstallPromptModal';
 import { OfflineIndicator } from './components/pwa/OfflineIndicator';
 import { usePWAInstall } from './hooks/usePWAInstall';
@@ -81,7 +80,6 @@ export default function App() {
   const [profile, setProfile] = useState<RegisteredUserProfile | null>(null);
   const [accountModalOpen, setAccountModalOpen] = useState(false);
   const [adminModalOpen, setAdminModalOpen] = useState(false);
-  const [widgetsModalOpen, setWidgetsModalOpen] = useState(false);
   const [installPromptOpen, setInstallPromptOpen] = useState(false);
 
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
@@ -574,7 +572,6 @@ export default function App() {
         onToggleDarkMode={handleToggleDarkMode}
         onOpenAccount={() => setAccountModalOpen(true)}
         onOpenAdminUsers={() => setAdminModalOpen(true)}
-        onOpenWidgets={() => setWidgetsModalOpen(true)}
         onOpenInstall={() => setInstallPromptOpen(true)}
         onJumpToSection={handleJumpToSection}
         onPrimaryAction={handlePrimaryAddAction}
@@ -689,19 +686,6 @@ export default function App() {
         themeId={settings.themeId}
         darkMode={settings.darkMode}
         onClose={() => setAdminModalOpen(false)}
-      />
-
-      <WidgetsModal
-        open={widgetsModalOpen}
-        year={settings.selectedYear}
-        selectedDate={settings.selectedDate}
-        tasksByDate={tasksByDate}
-        dayStats={activeDayStats}
-        yearStats={yearStats}
-        themeId={settings.themeId}
-        darkMode={settings.darkMode}
-        onClose={() => setWidgetsModalOpen(false)}
-        onNotify={showToast}
       />
 
       <InstallPromptModal
