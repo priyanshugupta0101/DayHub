@@ -50,6 +50,13 @@ import { ConfirmModal } from './components/ui/ConfirmModal';
 import { Toast } from './components/ui/Toast';
 import { AccountModal } from './components/account/AccountModal';
 import { AdminUsersModal } from './components/account/AdminUsersModal';
+import { WidgetsModal } from './components/widgets/WidgetsModal';
+import { InstallPromptModal } from './components/pwa/InstallPromptModal';
+import { OfflineIndicator } from './components/pwa/OfflineIndicator';
+import { usePWAInstall } from './hooks/usePWAInstall';
+
+const INSTALL_DISMISSED_KEY = 'daymit.install.dismissed.v1';
+const INSTALL_DISMISS_COOLDOWN_MS = 1000 * 60 * 60 * 24 * 7;
 
 type ModalState = null | 'clear-day';
 
@@ -74,6 +81,10 @@ export default function App() {
   const [profile, setProfile] = useState<RegisteredUserProfile | null>(null);
   const [accountModalOpen, setAccountModalOpen] = useState(false);
   const [adminModalOpen, setAdminModalOpen] = useState(false);
+  const [widgetsModalOpen, setWidgetsModalOpen] = useState(false);
+  const [installPromptOpen, setInstallPromptOpen] = useState(false);
+
+  const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
 
   const taskInputRef = useRef<HTMLInputElement>(null);
   const toastTimerRef = useRef<number | null>(null);
@@ -160,7 +171,7 @@ export default function App() {
     saveSettings(settings);
   }, [settings]);
 
-  // Sync Tailwind v4 .dark class on <html>
+  // Sync Tailwind v4 .dark class on <html> and browser status bar theme-color
   useEffect(() => {
     const root = document.documentElement;
     if (settings.darkMode) {
@@ -168,7 +179,40 @@ export default function App() {
     } else {
       root.classList.remove('dark');
     }
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute('content', settings.darkMode ? '#0e1210' : '#f6f7f6');
+    }
   }, [settings.darkMode]);
+
+  // Show non-intrusive Add to Home Screen popup when opening in a browser
+  useEffect(() => {
+    if (isInstalled) {
+      setInstallPromptOpen(false);
+      return;
+    }
+    try {
+      const saved = Number(window.localStorage.getItem(INSTALL_DISMISSED_KEY) || '0');
+      if (saved && Date.now() - saved < INSTALL_DISMISS_COOLDOWN_MS) {
+        return;
+      }
+    } catch {
+      // ignore storage errors
+    }
+    const timer = window.setTimeout(() => {
+      setInstallPromptOpen(true);
+    }, 900);
+    return () => window.clearTimeout(timer);
+  }, [isInstalled]);
+
+  const handleDismissInstallPrompt = useCallback(() => {
+    setInstallPromptOpen(false);
+    try {
+      window.localStorage.setItem(INSTALL_DISMISSED_KEY, String(Date.now()));
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -525,10 +569,13 @@ export default function App() {
         isSignedIn={Boolean(authUser)}
         profile={profile}
         isAdmin={isAdmin}
+        isInstalled={isInstalled}
         onChangeTheme={handleChangeTheme}
         onToggleDarkMode={handleToggleDarkMode}
         onOpenAccount={() => setAccountModalOpen(true)}
         onOpenAdminUsers={() => setAdminModalOpen(true)}
+        onOpenWidgets={() => setWidgetsModalOpen(true)}
+        onOpenInstall={() => setInstallPromptOpen(true)}
         onJumpToSection={handleJumpToSection}
         onPrimaryAction={handlePrimaryAddAction}
       />
@@ -644,6 +691,30 @@ export default function App() {
         onClose={() => setAdminModalOpen(false)}
       />
 
+      <WidgetsModal
+        open={widgetsModalOpen}
+        year={settings.selectedYear}
+        selectedDate={settings.selectedDate}
+        tasksByDate={tasksByDate}
+        dayStats={activeDayStats}
+        yearStats={yearStats}
+        themeId={settings.themeId}
+        darkMode={settings.darkMode}
+        onClose={() => setWidgetsModalOpen(false)}
+        onNotify={showToast}
+      />
+
+      <InstallPromptModal
+        open={installPromptOpen && !isInstalled}
+        isInstallable={isInstallable}
+        isIOS={isIOS}
+        themeId={settings.themeId}
+        darkMode={settings.darkMode}
+        onInstall={install}
+        onDismiss={handleDismissInstallPrompt}
+      />
+
+      <OfflineIndicator />
       <Toast message={toast} />
       <Analytics />
     </div>
