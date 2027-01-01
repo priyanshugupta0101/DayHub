@@ -50,12 +50,15 @@ import { ConfirmModal } from './components/ui/ConfirmModal';
 import { Toast } from './components/ui/Toast';
 import { AccountModal } from './components/account/AccountModal';
 import { AdminUsersModal } from './components/account/AdminUsersModal';
+import { AccountPromptModal } from './components/account/AccountPromptModal';
 import { InstallPromptModal } from './components/pwa/InstallPromptModal';
 import { OfflineIndicator } from './components/pwa/OfflineIndicator';
 import { usePWAInstall } from './hooks/usePWAInstall';
 
 const INSTALL_DISMISSED_KEY = 'daymit.install.dismissed.v1';
 const INSTALL_DISMISS_COOLDOWN_MS = 1000 * 60 * 60 * 24 * 7;
+const ACCOUNT_PROMPT_DISMISSED_KEY = 'daymit.accountPrompt.dismissed.v1';
+const ACCOUNT_PROMPT_COOLDOWN_MS = 1000 * 60 * 60 * 24 * 3;
 
 type ModalState = null | 'clear-day';
 
@@ -81,6 +84,8 @@ export default function App() {
   const [accountModalOpen, setAccountModalOpen] = useState(false);
   const [adminModalOpen, setAdminModalOpen] = useState(false);
   const [installPromptOpen, setInstallPromptOpen] = useState(false);
+  const [accountPromptOpen, setAccountPromptOpen] = useState(false);
+  const [installCheckDone, setInstallCheckDone] = useState(false);
 
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
 
@@ -187,11 +192,13 @@ export default function App() {
   useEffect(() => {
     if (isInstalled) {
       setInstallPromptOpen(false);
+      setInstallCheckDone(true);
       return;
     }
     try {
       const saved = Number(window.localStorage.getItem(INSTALL_DISMISSED_KEY) || '0');
       if (saved && Date.now() - saved < INSTALL_DISMISS_COOLDOWN_MS) {
+        setInstallCheckDone(true);
         return;
       }
     } catch {
@@ -199,9 +206,33 @@ export default function App() {
     }
     const timer = window.setTimeout(() => {
       setInstallPromptOpen(true);
+      setInstallCheckDone(true);
     }, 900);
     return () => window.clearTimeout(timer);
   }, [isInstalled]);
+
+  // Show non-intrusive Create Account popup only after install popup is done/dismissed
+  useEffect(() => {
+    if (!authReady || authUser) {
+      setAccountPromptOpen(false);
+      return;
+    }
+    if (!installCheckDone || installPromptOpen || accountModalOpen || adminModalOpen) {
+      return;
+    }
+    try {
+      const saved = Number(window.localStorage.getItem(ACCOUNT_PROMPT_DISMISSED_KEY) || '0');
+      if (saved && Date.now() - saved < ACCOUNT_PROMPT_COOLDOWN_MS) {
+        return;
+      }
+    } catch {
+      // ignore storage errors
+    }
+    const timer = window.setTimeout(() => {
+      setAccountPromptOpen(true);
+    }, 1100);
+    return () => window.clearTimeout(timer);
+  }, [authReady, authUser, installCheckDone, installPromptOpen, accountModalOpen, adminModalOpen]);
 
   const handleDismissInstallPrompt = useCallback(() => {
     setInstallPromptOpen(false);
@@ -210,6 +241,20 @@ export default function App() {
     } catch {
       // ignore storage errors
     }
+  }, []);
+
+  const handleDismissAccountPrompt = useCallback(() => {
+    setAccountPromptOpen(false);
+    try {
+      window.localStorage.setItem(ACCOUNT_PROMPT_DISMISSED_KEY, String(Date.now()));
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const handleAcceptAccountPrompt = useCallback(() => {
+    setAccountPromptOpen(false);
+    setAccountModalOpen(true);
   }, []);
 
   useEffect(() => {
@@ -696,6 +741,14 @@ export default function App() {
         darkMode={settings.darkMode}
         onInstall={install}
         onDismiss={handleDismissInstallPrompt}
+      />
+
+      <AccountPromptModal
+        open={accountPromptOpen && !installPromptOpen && !accountModalOpen && !authUser}
+        themeId={settings.themeId}
+        darkMode={settings.darkMode}
+        onCreateAccount={handleAcceptAccountPrompt}
+        onDismiss={handleDismissAccountPrompt}
       />
 
       <OfflineIndicator />
