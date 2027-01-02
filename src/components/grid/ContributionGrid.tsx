@@ -205,7 +205,7 @@ export const ContributionGrid: React.FC<ContributionGridProps> = ({
           <span className="transition-colors">
             {legendHover !== null
               ? LEVEL_DESCRIPTIONS[legendHover]
-              : 'Click any square to open that day’s to-do list.'}
+              : `${year} · Click any square to open that day’s to-do list.`}
           </span>
 
           <div

@@ -20,15 +20,21 @@ import {
 } from './types';
 import { THEMES, getThemeTokens } from './config/themes';
 import {
+  LAUNCH_YEAR,
   addDays,
+  clampToLaunchDate,
   computeDayStats,
   computeYearStats,
   formatCompactDate,
   getDefaultDateKey,
+  isBeforeLaunchDate,
 } from './utils/date';
 import {
+  LEGACY_2026_TARGET_DATE_KEY,
+  hasLegacy2026Tasks,
   loadSettings,
   loadTasks,
+  migrateLegacy2026Tasks,
   saveSettings,
   saveTasks,
 } from './utils/storage';
@@ -71,7 +77,17 @@ function generateTaskId(): string {
 }
 
 export default function App() {
-  const [tasksByDate, setTasksByDate] = useState<TasksByDate>(() => loadTasks());
+  const initialLocalMigrationRef = useRef<ReturnType<typeof migrateLegacy2026Tasks> | null>(null);
+  if (initialLocalMigrationRef.current === null) {
+    initialLocalMigrationRef.current = migrateLegacy2026Tasks(
+      loadTasks(),
+      LEGACY_2026_TARGET_DATE_KEY
+    );
+  }
+
+  const [tasksByDate, setTasksByDate] = useState<TasksByDate>(
+    () => initialLocalMigrationRef.current!.nextTasks
+  );
   const [settings, setSettings] = useState<AppSettings>(() => loadSettings());
   const [lastUpdatedDate, setLastUpdatedDate] = useState<string | null>(null);
   const [monthlyOpen, setMonthlyOpen] = useState(false);
@@ -95,7 +111,13 @@ export default function App() {
   const lastSyncedStatsRef = useRef<string>('');
   const initialCloudLoadRef = useRef<boolean>(false);
   const signingUpRef = useRef<boolean>(false);
+  const migratingCloudRef = useRef<boolean>(false);
   const activeCalendarDayRef = useRef<string>(getDefaultDateKey());
+  const pendingLocalLegacyTasksRef = useRef<TaskItem[] | null>(
+    initialLocalMigrationRef.current.legacyItems.length > 0
+      ? initialLocalMigrationRef.current.legacyItems
+      : null
+  );
 
   const isAdmin = Boolean(
     authUser &&
@@ -156,16 +178,90 @@ export default function App() {
     return () => unsubscribe();
   }, []);
 
+  // Notify signed-out/local users once when legacy 2026 tasks were migrated into Jan 2, 2027
+  useEffect(() => {
+    const initial = initialLocalMigrationRef.current;
+    if (authReady && !authUser && initial?.changed && initial.movedCount > 0) {
+      showToast(
+        `Moved ${initial.movedCount} ${initial.movedCount === 1 ? 'task' : 'tasks'} from 2026 to Jan 2, 2027`
+      );
+      initialLocalMigrationRef.current = {
+        ...initial,
+        changed: false,
+      };
+    }
+  }, [authReady, authUser, showToast]);
+
   // Real-time Firestore listener for daily tasks once registered & authenticated
   const uid = profile?.uid;
   useEffect(() => {
     if (!authReady || !uid) return;
     const unsubscribe = subscribeToDailyTasks(uid, (cloudTasks) => {
       initialCloudLoadRef.current = true;
-      setTasksByDate(cloudTasks);
+      const pendingLocal = pendingLocalLegacyTasksRef.current;
+      pendingLocalLegacyTasksRef.current = null;
+
+      const cloudHasLegacy = hasLegacy2026Tasks(cloudTasks);
+      if (!cloudHasLegacy && (!pendingLocal || pendingLocal.length === 0)) {
+        setTasksByDate(cloudTasks);
+        return;
+      }
+
+      // First merge any cloud 2026-* keys into 2027-01-02
+      const cloudMigration = migrateLegacy2026Tasks(cloudTasks, LEGACY_2026_TARGET_DATE_KEY);
+      let finalTasks = cloudMigration.nextTasks;
+      let totalMoved = cloudMigration.movedCount;
+      let totalUpgraded = cloudMigration.upgradedCount;
+      let shouldWriteTarget = cloudMigration.changed && (totalMoved > 0 || totalUpgraded > 0);
+
+      // Also merge any device-local legacy 2026 tasks that had not synced before upgrading
+      if (pendingLocal && pendingLocal.length > 0) {
+        const synthetic: TasksByDate = {
+          ...finalTasks,
+          '2026-12-31': pendingLocal,
+        };
+        const localMerge = migrateLegacy2026Tasks(synthetic, LEGACY_2026_TARGET_DATE_KEY);
+        finalTasks = localMerge.nextTasks;
+        totalMoved += localMerge.movedCount;
+        totalUpgraded += localMerge.upgradedCount;
+        if (localMerge.movedCount > 0 || localMerge.upgradedCount > 0) {
+          shouldWriteTarget = true;
+        }
+      }
+
+      setTasksByDate(finalTasks);
+
+      if (migratingCloudRef.current) return;
+      migratingCloudRef.current = true;
+
+      void (async () => {
+        try {
+          const targetList = finalTasks[LEGACY_2026_TARGET_DATE_KEY] ?? [];
+          if (shouldWriteTarget && targetList.length > 0) {
+            await saveDailyTasksForDate(uid, LEGACY_2026_TARGET_DATE_KEY, targetList);
+          }
+          // Only delete old 2026-* Firestore docs AFTER the 2027-01-02 write succeeds
+          if (cloudMigration.migratedKeys.length > 0) {
+            await Promise.all(
+              cloudMigration.migratedKeys.map((oldKey) =>
+                saveDailyTasksForDate(uid, oldKey, [])
+              )
+            );
+          }
+          if (totalMoved > 0) {
+            showToast(
+              `Moved ${totalMoved} ${totalMoved === 1 ? 'task' : 'tasks'} from 2026 to Jan 2, 2027`
+            );
+          }
+        } catch (err) {
+          console.error('Legacy 2026 task migration deferred:', err);
+        } finally {
+          migratingCloudRef.current = false;
+        }
+      })();
     });
     return () => unsubscribe();
-  }, [authReady, uid]);
+  }, [authReady, uid, showToast]);
 
   // Persist tasks and settings silently in localStorage (offline/signed-out mirror)
   useEffect(() => {
@@ -193,20 +289,24 @@ export default function App() {
   // Automatically jump to the new day when reopening an installed app after midnight
   useEffect(() => {
     const syncToCurrentDay = () => {
-      if (document.visibilityState !== 'visible') return;
+      if (document.visibilityState && document.visibilityState !== 'visible') return;
       const todayKey = getDefaultDateKey();
       if (todayKey !== activeCalendarDayRef.current) {
         activeCalendarDayRef.current = todayKey;
-        const year = Number(todayKey.slice(0, 4)) || 2027;
+        const year = Number(todayKey.slice(0, 4)) || LAUNCH_YEAR;
         setSettings((prev) => ({
           ...prev,
           selectedDate: todayKey,
-          selectedYear: year >= 2026 && year <= 2028 ? year : prev.selectedYear,
+          selectedYear: year >= LAUNCH_YEAR && year <= 2028 ? year : LAUNCH_YEAR,
         }));
       }
     };
     document.addEventListener('visibilitychange', syncToCurrentDay);
-    return () => document.removeEventListener('visibilitychange', syncToCurrentDay);
+    window.addEventListener('focus', syncToCurrentDay);
+    return () => {
+      document.removeEventListener('visibilitychange', syncToCurrentDay);
+      window.removeEventListener('focus', syncToCurrentDay);
+    };
   }, []);
 
   // Show non-intrusive Add to Home Screen popup when opening in a browser
@@ -336,16 +436,18 @@ export default function App() {
   );
 
   const previousDayUnfinishedCount = useMemo(() => {
+    if (isBeforeLaunchDate(previousDateKey)) return 0;
     const prevTasks = tasksByDate[previousDateKey] ?? [];
     return prevTasks.filter((t) => !t.completed).length;
   }, [tasksByDate, previousDateKey]);
 
   const handleSelectDate = useCallback((dateKey: string) => {
-    const year = Number(dateKey.slice(0, 4));
+    const safeDate = clampToLaunchDate(dateKey);
+    const year = Number(safeDate.slice(0, 4));
     setSettings((prev) => ({
       ...prev,
-      selectedDate: dateKey,
-      selectedYear: year >= 2026 && year <= 2028 ? year : prev.selectedYear,
+      selectedDate: safeDate,
+      selectedYear: year >= LAUNCH_YEAR && year <= 2028 ? year : LAUNCH_YEAR,
     }));
   }, []);
 

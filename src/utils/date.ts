@@ -11,7 +11,15 @@ import {
 
 export const LAUNCH_YEAR = 2027;
 export const LAUNCH_DATE_KEY = '2027-01-01';
-export const AVAILABLE_YEARS = [2026, 2027, 2028];
+export const AVAILABLE_YEARS = [2027, 2028];
+
+export function isBeforeLaunchDate(dateKey: string): boolean {
+  return dateKey < LAUNCH_DATE_KEY;
+}
+
+export function clampToLaunchDate(dateKey: string): string {
+  return isBeforeLaunchDate(dateKey) ? LAUNCH_DATE_KEY : dateKey;
+}
 
 export const MONTH_SHORT = [
   'Jan',

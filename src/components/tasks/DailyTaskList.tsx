@@ -18,7 +18,7 @@ import {
   formatCompactDate,
   formatLongDate,
   getDefaultDateKey,
-  getRealTodayKey,
+  isBeforeLaunchDate,
 } from '../../utils/date';
 
 type FilterMode = 'all' | 'active' | 'completed';
@@ -116,9 +116,9 @@ export const DailyTaskList: React.FC<DailyTaskListProps> = ({
     setEditingText('');
   };
 
-  const realToday = getRealTodayKey();
   const defaultKey = getDefaultDateKey();
-  const dateTag = dateKey === realToday ? 'Today' : null;
+  const isAtLaunchStart = dateKey <= LAUNCH_DATE_KEY;
+  const dateTag = dateKey === defaultKey ? 'Today' : null;
 
   const filteredTasks = tasks.filter((task) => {
     if (filter === 'active') return !task.completed;
@@ -204,9 +204,13 @@ export const DailyTaskList: React.FC<DailyTaskListProps> = ({
           <div className="flex shrink-0 items-center gap-1.5 self-start">
             <button
               type="button"
-              onClick={() => onSelectDate(addDays(dateKey, -1))}
+              disabled={isAtLaunchStart}
+              onClick={() => {
+                const prev = addDays(dateKey, -1);
+                if (!isBeforeLaunchDate(prev)) onSelectDate(prev);
+              }}
               aria-label="Previous day"
-              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-black/[0.08] bg-white text-[#526058] transition-colors hover:bg-[#f4f6f4] hover:text-[#17201b] focus-visible:outline-none focus-visible:ring-2 dark:border-white/[0.1] dark:bg-[#1e2622] dark:text-[#a8b8ae] dark:hover:bg-[#26312b] dark:hover:text-[#eef2ef]"
+              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-black/[0.08] bg-white text-[#526058] transition-colors hover:bg-[#f4f6f4] hover:text-[#17201b] disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-white disabled:hover:text-[#526058] focus-visible:outline-none focus-visible:ring-2 dark:border-white/[0.1] dark:bg-[#1e2622] dark:text-[#a8b8ae] dark:hover:bg-[#26312b] dark:hover:text-[#eef2ef] dark:disabled:hover:bg-[#1e2622] dark:disabled:hover:text-[#a8b8ae]"
             >
               <ChevronLeft size={16} />
             </button>
@@ -215,7 +219,7 @@ export const DailyTaskList: React.FC<DailyTaskListProps> = ({
               onClick={() => onSelectDate(defaultKey)}
               className="h-9 cursor-pointer whitespace-nowrap rounded-xl border border-black/[0.08] bg-white px-3 text-xs font-semibold text-[#17201b] transition-colors hover:bg-[#f4f6f4] focus-visible:outline-none focus-visible:ring-2 dark:border-white/[0.1] dark:bg-[#1e2622] dark:text-[#eef2ef] dark:hover:bg-[#26312b]"
             >
-              {defaultKey === LAUNCH_DATE_KEY ? 'Jan 1' : 'Today'}
+              Today
             </button>
             <button
               type="button"
@@ -283,7 +287,7 @@ export const DailyTaskList: React.FC<DailyTaskListProps> = ({
         </form>
 
         {/* Optional carryover prompt when switching to a fresh blank day after unfinished tasks */}
-        {tasks.length === 0 && previousDayUnfinishedCount > 0 && (
+        {tasks.length === 0 && !isBeforeLaunchDate(previousDateKey) && previousDayUnfinishedCount > 0 && (
           <div className="mt-3.5 flex items-center justify-between gap-3 rounded-2xl bg-[#f4f6f4] px-4 py-3 text-[13px] dark:bg-[#1c2420]">
             <span className="text-[#526058] dark:text-[#a8b8ae]">
               {previousDayUnfinishedCount} unfinished{' '}
