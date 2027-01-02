@@ -2,7 +2,7 @@ import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { X, RefreshCw, Search } from 'lucide-react';
 import { RegisteredUserProfile, ThemeId } from '../../types';
 import { getThemeTokens } from '../../config/themes';
-import { fetchRegisteredUsersDirectory } from '../../services/accountService';
+import { AdminUserStats, fetchRegisteredUsersDirectory } from '../../services/accountService';
 
 interface AdminUsersModalProps {
   open: boolean;
@@ -20,6 +20,7 @@ export const AdminUsersModal: React.FC<AdminUsersModalProps> = ({
   const tokens = getThemeTokens(themeId, darkMode);
   const [totalCount, setTotalCount] = useState<number>(0);
   const [users, setUsers] = useState<RegisteredUserProfile[]>([]);
+  const [statsByUid, setStatsByUid] = useState<Record<string, AdminUserStats>>({});
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -31,6 +32,7 @@ export const AdminUsersModal: React.FC<AdminUsersModalProps> = ({
       const result = await fetchRegisteredUsersDirectory();
       setTotalCount(result.totalCount);
       setUsers(result.users);
+      setStatsByUid(result.statsByUid);
     } catch (err) {
       const msg = err instanceof Error ? err.message : '';
       if (msg.includes('Missing or insufficient permissions') || msg.includes('permission-denied')) {
@@ -152,53 +154,60 @@ export const AdminUsersModal: React.FC<AdminUsersModalProps> = ({
                 : 'No users have registered yet.'}
             </div>
           ) : (
-            <table className="w-full min-w-[700px] border-collapse text-left text-xs">
+            <table className="w-full min-w-[820px] border-collapse text-left text-xs">
               <thead>
                 <tr className="border-b border-black/[0.06] bg-[#f6f7f6] text-[#64736a] dark:border-white/[0.07] dark:bg-[#1a211d] dark:text-[#8fa096]">
                   <th className="px-4 py-3 font-semibold">Name</th>
                   <th className="px-4 py-3 font-semibold">Email</th>
-                  <th className="px-4 py-3 font-semibold">DOB</th>
                   <th className="px-4 py-3 font-semibold">College</th>
-                  <th className="px-4 py-3 font-semibold">Track / Focus</th>
+                  <th className="px-4 py-3 text-right font-semibold">Done</th>
+                  <th className="px-4 py-3 text-right font-semibold">Active days</th>
+                  <th className="px-4 py-3 text-right font-semibold">Streak</th>
                   <th className="px-4 py-3 text-right font-semibold">Goal</th>
                   <th className="px-4 py-3 text-right font-semibold">Joined</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-black/[0.045] dark:divide-white/[0.055]">
-                {filtered.map((user) => (
-                  <tr
-                    key={user.uid}
-                    className="transition-colors hover:bg-[#f8f9f8] dark:hover:bg-[#1b221e]"
-                  >
-                    <td className="px-4 py-3 font-semibold text-[#17201b] dark:text-[#eef2ef]">
-                      {user.fullName}
-                    </td>
-                    <td className="px-4 py-3 text-[#526058] dark:text-[#a8b8ae]">
-                      {user.email}
-                    </td>
-                    <td className="px-4 py-3 font-mono tabular-nums text-[#64736a] dark:text-[#93a49a]">
-                      {user.dateOfBirth || '—'}
-                    </td>
-                    <td className="px-4 py-3 text-[#526058] dark:text-[#a8b8ae]">
-                      {user.collegeName}
-                    </td>
-                    <td className="px-4 py-3 text-[#64736a] dark:text-[#93a49a]">
-                      {user.roleTrack} · {user.primaryFocus}
-                    </td>
-                    <td className="px-4 py-3 text-right font-mono tabular-nums text-[#526058] dark:text-[#a8b8ae]">
-                      {user.dailyTaskGoal}/d
-                    </td>
-                    <td className="px-4 py-3 text-right font-mono tabular-nums text-[#64736a] dark:text-[#8fa096]">
-                      {user.registeredAt
-                        ? user.registeredAt.toLocaleDateString(undefined, {
-                            month: 'short',
-                            day: 'numeric',
-                            year: 'numeric',
-                          })
-                        : '—'}
-                    </td>
-                  </tr>
-                ))}
+                {filtered.map((user) => {
+                  const userStats = statsByUid[user.uid];
+                  return (
+                    <tr
+                      key={user.uid}
+                      className="transition-colors hover:bg-[#f8f9f8] dark:hover:bg-[#1b221e]"
+                    >
+                      <td className="px-4 py-3 font-semibold text-[#17201b] dark:text-[#eef2ef]">
+                        {user.fullName}
+                      </td>
+                      <td className="px-4 py-3 text-[#526058] dark:text-[#a8b8ae]">
+                        {user.email}
+                      </td>
+                      <td className="px-4 py-3 text-[#526058] dark:text-[#a8b8ae]">
+                        {user.collegeName}
+                      </td>
+                      <td className="px-4 py-3 text-right font-mono font-semibold tabular-nums text-[#17201b] dark:text-[#eef2ef]">
+                        {userStats ? userStats.totalCompletedTasks : 0}
+                      </td>
+                      <td className="px-4 py-3 text-right font-mono tabular-nums text-[#526058] dark:text-[#a8b8ae]">
+                        {userStats ? userStats.activeDaysCount : 0}
+                      </td>
+                      <td className="px-4 py-3 text-right font-mono tabular-nums text-[#526058] dark:text-[#a8b8ae]">
+                        {userStats ? `${userStats.currentStreak}d (best ${userStats.bestStreak}d)` : '0d'}
+                      </td>
+                      <td className="px-4 py-3 text-right font-mono tabular-nums text-[#526058] dark:text-[#a8b8ae]">
+                        {user.dailyTaskGoal}/d
+                      </td>
+                      <td className="px-4 py-3 text-right font-mono tabular-nums text-[#64736a] dark:text-[#8fa096]">
+                        {user.registeredAt
+                          ? user.registeredAt.toLocaleDateString(undefined, {
+                              month: 'short',
+                              day: 'numeric',
+                              year: 'numeric',
+                            })
+                          : '—'}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           )}

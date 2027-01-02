@@ -24,6 +24,7 @@ import {
   computeDayStats,
   computeYearStats,
   formatCompactDate,
+  getDefaultDateKey,
 } from './utils/date';
 import {
   loadSettings,
@@ -94,6 +95,7 @@ export default function App() {
   const lastSyncedStatsRef = useRef<string>('');
   const initialCloudLoadRef = useRef<boolean>(false);
   const signingUpRef = useRef<boolean>(false);
+  const activeCalendarDayRef = useRef<string>(getDefaultDateKey());
 
   const isAdmin = Boolean(
     authUser &&
@@ -187,6 +189,25 @@ export default function App() {
       metaTheme.setAttribute('content', settings.darkMode ? '#0e1210' : '#f6f7f6');
     }
   }, [settings.darkMode]);
+
+  // Automatically jump to the new day when reopening an installed app after midnight
+  useEffect(() => {
+    const syncToCurrentDay = () => {
+      if (document.visibilityState !== 'visible') return;
+      const todayKey = getDefaultDateKey();
+      if (todayKey !== activeCalendarDayRef.current) {
+        activeCalendarDayRef.current = todayKey;
+        const year = Number(todayKey.slice(0, 4)) || 2027;
+        setSettings((prev) => ({
+          ...prev,
+          selectedDate: todayKey,
+          selectedYear: year >= 2026 && year <= 2028 ? year : prev.selectedYear,
+        }));
+      }
+    };
+    document.addEventListener('visibilitychange', syncToCurrentDay);
+    return () => document.removeEventListener('visibilitychange', syncToCurrentDay);
+  }, []);
 
   // Show non-intrusive Add to Home Screen popup when opening in a browser
   useEffect(() => {

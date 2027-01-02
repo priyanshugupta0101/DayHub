@@ -362,9 +362,17 @@ export async function uploadLocalTasksBatch(
   }
 }
 
+export interface AdminUserStats {
+  totalCompletedTasks: number;
+  activeDaysCount: number;
+  currentStreak: number;
+  bestStreak: number;
+}
+
 export async function fetchRegisteredUsersDirectory(): Promise<{
   totalCount: number;
   users: RegisteredUserProfile[];
+  statsByUid: Record<string, AdminUserStats>;
 }> {
   const path = REGISTERED_USERS_COLLECTION;
   try {
@@ -379,6 +387,28 @@ export async function fetchRegisteredUsersDirectory(): Promise<{
         return timeB - timeA;
       });
 
+    const statsByUid: Record<string, AdminUserStats> = {};
+    try {
+      const publicSnap = await getDocs(
+        query(collection(db, PUBLIC_PROFILES_COLLECTION), limit(200))
+      );
+      publicSnap.forEach((d) => {
+        const data = d.data();
+        statsByUid[d.id] = {
+          totalCompletedTasks:
+            typeof data.totalCompletedTasks === 'number' ? data.totalCompletedTasks : 0,
+          activeDaysCount:
+            typeof data.activeDaysCount === 'number' ? data.activeDaysCount : 0,
+          currentStreak:
+            typeof data.currentStreak === 'number' ? data.currentStreak : 0,
+          bestStreak:
+            typeof data.bestStreak === 'number' ? data.bestStreak : 0,
+        };
+      });
+    } catch {
+      // Non-fatal: directory still renders even if stats summary query is unavailable
+    }
+
     let totalCount = users.length;
     try {
       const countSnap = await getCountFromServer(collRef);
@@ -390,6 +420,7 @@ export async function fetchRegisteredUsersDirectory(): Promise<{
     return {
       totalCount,
       users,
+      statsByUid,
     };
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, path);

@@ -161,11 +161,13 @@ export const DailyTaskList: React.FC<DailyTaskListProps> = ({
                     color:
                       dayStats.level >= 3 && !darkMode
                         ? '#ffffff'
-                        : dayStats.level >= 3 && darkMode
-                        ? '#0d1812'
+                        : dayStats.level >= 2 && darkMode
+                        ? '#081c10'
+                        : dayStats.level === 1 && darkMode
+                        ? '#eef2ef'
                         : darkMode
                         ? '#cfd9d3'
-                        : '#44524a',
+                        : '#36443c',
                   }}
                 >
                   {dayStats.total === 0 ? '0' : `${dayStats.percent}%`}
@@ -226,15 +228,19 @@ export const DailyTaskList: React.FC<DailyTaskListProps> = ({
           </div>
         </div>
 
-        {/* Gentle progress bar */}
+        {/* Progress bar with clear visibility in both dark and light modes */}
         <div className="mt-5">
-          <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#eff2ef] dark:bg-[#202824]">
+          <div className="h-3 w-full overflow-hidden rounded-full border border-black/[0.05] bg-[#e6ebe6] dark:border-white/[0.08] dark:bg-[#232d27]">
             <div
               className="h-full rounded-full transition-all duration-300 ease-out"
               style={{
                 width: `${dayStats.total === 0 ? 0 : dayStats.percent}%`,
                 backgroundColor:
-                  dayStats.level === 0 ? 'transparent' : tokens.levels[dayStats.level],
+                  dayStats.level === 0
+                    ? 'transparent'
+                    : dayStats.level === 1 && darkMode
+                    ? tokens.levels[2]
+                    : tokens.levels[dayStats.level],
               }}
             />
           </div>

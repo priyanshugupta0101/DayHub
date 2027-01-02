@@ -68,15 +68,12 @@ export function loadSettings(): AppSettings {
         ? parsed.themeId
         : fallback.themeId;
     const darkMode = typeof parsed.darkMode === 'boolean' ? parsed.darkMode : fallback.darkMode;
-    const selectedYear =
-      typeof parsed.selectedYear === 'number' && parsed.selectedYear >= 2020 && parsed.selectedYear <= 2035
-        ? parsed.selectedYear
-        : fallback.selectedYear;
-    const selectedDate =
-      typeof parsed.selectedDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(parsed.selectedDate)
-        ? parsed.selectedDate
-        : fallback.selectedDate;
-    return { themeId, darkMode, selectedYear, selectedDate };
+    return {
+      themeId,
+      darkMode,
+      selectedYear: fallback.selectedYear,
+      selectedDate: fallback.selectedDate,
+    };
   } catch {
     return fallback;
   }
